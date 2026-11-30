@@ -124,6 +124,14 @@ tr.r.gizli .t{text-decoration:line-through}
 .v{font-size:14px;line-height:1.45;color:var(--ink-2);margin-top:4px;overflow-wrap:anywhere}
 .f{font-size:13px;margin-top:4px;color:var(--ink-2)}
 .f .w,.f .x{color:var(--amber)}
+.f .src{color:var(--ink-2);font-weight:600}
+.bdg.oneri{color:var(--amber);font-style:italic}
+.oneri-kutu{border:1px solid color-mix(in srgb,var(--amber) 35%,var(--line));background:color-mix(in srgb,var(--amber) 6%,#fff);border-radius:8px;padding:10px 12px;margin-bottom:14px;font-size:14px;line-height:1.45}
+.oneri-kutu b{display:block;color:var(--amber)}
+.oneri-kutu small{display:block;color:var(--ink-2);margin:4px 0 8px}
+.srcs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:6px}
+@media (max-width:640px){.srcs{grid-template-columns:1fr}}
+.orcid-in{width:12.5em;font-variant-numeric:tabular-nums}
 .who{font-size:14px;color:var(--ink-2)}
 .mmeta{display:none}
 .bdg{display:block;font-size:13px;line-height:1.5;color:var(--ink-2);font-weight:400}
