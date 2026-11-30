@@ -20,7 +20,7 @@
   </div>
   <div class="top-right">
     <button class="btn ghost" id="btnHocalar">Öğretim üyeleri</button>
-    <button class="btn ghost" id="btnSync">YÖKSİS'ten güncelle</button>
+    <button class="btn ghost" id="btnSync">Verileri güncelle</button>
     <button class="btn" id="btnExcel">Excel'e aktar</button>
   </div>
 </header>
@@ -73,6 +73,7 @@
     <div class="subbar">
       <div class="result-info"><span id="summary" class="summary"></span><span id="categorySummary" class="category-summary"></span></div>
       <button class="toggle" id="btnEksik" aria-pressed="false"></button>
+      <button class="toggle rw" id="btnIndeks" aria-pressed="false" hidden></button>
       <span class="grow"></span>
       <label class="check"><input type="checkbox" id="aysizlar" checked> Ayı bilinmeyenleri dahil et</label>
       <label class="check rw"><input type="checkbox" id="gizliler"> Gizlenenleri göster</label>
@@ -109,7 +110,7 @@
         <button type="submit" class="btn" id="inspSave" disabled>Kaydet</button>
         <button type="button" class="btn ghost" id="inspCancel">Vazgeç</button>
         <span class="grow"></span>
-        <button type="button" class="txt" id="inspReset">YÖKSİS değerine dön</button>
+        <button type="button" class="txt" id="inspReset">Kaynaktaki değere dön</button>
         <button type="button" class="txt danger" id="inspHide">Gizle</button>
       </div>
     </form>
@@ -120,10 +121,10 @@
 <dialog id="dlgHoca" class="wide">
   <form method="dialog">
     <div class="dlg-head"><h2>Öğretim üyeleri</h2><button class="ico" value="x" aria-label="Kapat">×</button></div>
-    <p class="note">Ad, soyad ve YÖK Akademik kimliği tutulur. “Aktif” işaretini kaldırdığınız kişi güncellemeye ve listelere dahil edilmez.</p>
+    <p class="note">Ad, soyad, YÖK Akademik kimliği ve ORCID tutulur. ORCID girilen kişinin YÖKSİS'te olmayan yayınları ORCID'den eklenir. “Aktif” işaretini kaldırdığınız kişi güncellemeye ve listelere dahil edilmez.</p>
     <div class="dlg-body">
       <table class="plain-table">
-        <thead><tr><th>Ad</th><th>Soyad</th><th>YÖK Akademik ID</th><th>Aktif</th><th>Son güncelleme</th><th></th></tr></thead>
+        <thead><tr><th>Ad</th><th>Soyad</th><th>YÖK Akademik ID</th><th>ORCID</th><th>Aktif</th><th>Son güncelleme</th><th></th></tr></thead>
         <tbody id="hBody"></tbody>
       </table>
       <h3>Kişi ekle</h3>
@@ -140,10 +141,17 @@
 <!-- ============ güncelleme ============ -->
 <dialog id="dlgSync">
   <form method="dialog">
-    <div class="dlg-head"><h2>YÖKSİS'ten güncelle</h2><button class="ico" value="x" aria-label="Kapat">×</button></div>
+    <div class="dlg-head"><h2>Verileri güncelle</h2><button class="ico" value="x" aria-label="Kapat">×</button></div>
     <div class="dlg-body">
       <label class="check block card"><input type="checkbox" id="otoAktif">
         <span><b>Her ay otomatik güncelle</b><small id="otoBilgi"></small></span></label>
+      <div class="srcs">
+        <label class="check block card"><input type="checkbox" id="sYoksis" checked>
+          <span><b>YÖKSİS</b><small>Tüm türler. Ana kaynak.</small></span></label>
+        <label class="check block card"><input type="checkbox" id="sOrcid" checked>
+          <span><b>ORCID</b><small id="sOrcidBilgi">Yalnızca YÖKSİS'te bulunmayan makale, bildiri ve kitaplar eklenir.</small></span></label>
+      </div>
+      <p class="note small" id="sListeler"></p>
       <div class="form2">
         <label>Şu yıldan itibaren<select id="sMinYil" class="field-in"></select></label>
         <div><span class="lbl">Türler</span><div id="sTurler" class="checks"></div></div>

@@ -151,6 +151,12 @@ def filtrele(kayitlar, p, hoca_adi):
     return out
 
 
+def indeks_onerisi_mi(r):
+    """ORCID kaydının indeksi otomatik önerildi ve henüz onaylanmadı/düzeltilmedi mi?"""
+    return bool(r.get("tur_oneri") and r.get("tur") and r.get("indeks_onay") != r.get("tur")
+                and "tur" not in (r.get("duzenlendi") or []))
+
+
 def birlestir(kayitlar, hoca_adi):
     """Aynı yayını giren birden fazla hoca varsa tek satırda topla (başlık+yıl+tür)."""
     gruplar, sira = {}, []

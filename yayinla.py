@@ -15,6 +15,7 @@ import sys
 
 import db
 import excel_export
+import senkron
 from schema import meta
 
 KLASOR = os.path.dirname(os.path.abspath(__file__))
@@ -31,7 +32,7 @@ def uret():
     kayitlar = [{k: v for k, v in r.items() if k not in GIZLE}
                 for r in db.kayitlar() if not r["gizli"] and r["hoca_id"] in aktif]
     veri = {
-        "olusturma": db.ayar_oku("son_tam_senkron") or db.now(),
+        "olusturma": senkron.son_guncelleme() or db.now(),
         "meta": meta(),
         "hocalar": [{k: h[k] for k in ("yok_id", "ad", "soyad", "aktif")} for h in hocalar],
         "excel": [{"ad": ad, "kind": kind, "cols": [[b, a, w] for b, a, w in cols]}

@@ -7,7 +7,7 @@ from openpyxl.chart import BarChart, Reference
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
-from schema import AYLAR, birlestir
+from schema import AYLAR, birlestir, indeks_onerisi_mi
 
 HEAD_FILL = PatternFill("solid", fgColor="DDEBF7")
 TITLE_FONT = Font(bold=True, size=13)
@@ -51,6 +51,8 @@ def _val(r, alan):
     if alan == "_hoca":
         return ", ".join(r["hocalar"])
     v = r.get(alan)
+    if alan == "tur" and indeks_onerisi_mi(r):
+        return f"{v} (öneri)"
     if alan == "ay":
         try:
             return AYLAR[int(v) - 1]

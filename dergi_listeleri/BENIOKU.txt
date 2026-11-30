@@ -1,0 +1,22 @@
+DERGİ İNDEKS LİSTELERİ
+======================
+
+Bu klasördeki listeler, ORCID'den gelen makalelerin indeksini (SCI-E, SSCI, AHCI, ESCI, Scopus, TR Dizin)
+derginin ISSN numarasıyla ÖNERMEK için kullanılır. Bu dosya dışındakiler GitHub'a gönderilmez.
+
+Konacak dosyalar (.csv ya da .xlsx):
+  1. Clarivate Master Journal List  ->  https://mjl.clarivate.com
+     Ücretsiz hesapla giriş yapıp SCIE, SSCI, AHCI ve ESCI listelerini ayrı ayrı indirin.
+  2. Scopus kaynak listesi (Scopus Source List, Excel) -> Elsevier'in Scopus "content coverage" sayfası
+  3. (İsteğe bağlı) TR Dizin dergi listesi
+
+Dosya adında hangi indeks olduğu yazmalı: SCIE, SSCI, AHCI, ESCI, Scopus ya da "TR Dizin".
+(Clarivate'in indirdiği dosyaların adında zaten yazar; Scopus listesi sütunlarından tanınır.)
+Okunamayan dosyalar "Verileri güncelle" penceresinde gösterilir.
+
+Listeleri yılda bir-iki kez yenileyin. Eski dosyayı silip yenisini koymanız yeterli; sonra
+"Verileri güncelle" -> yalnızca ORCID işaretli olarak çalıştırın, öneriler yeniden hesaplanır.
+
+ÖNEMLİ: Listeler güncel durumu gösterir. Dergi, yayının çıktığı yıl başka bir indekste olabilir.
+Bu yüzden önerilen indeks "öneri" olarak işaretlenir; kontrol edip "Doğru, onayla" deyin ya da düzeltin.
+Q değeri (JIF çeyreği) bu listelerde yoktur, JCR'den bakılıp elle girilir.

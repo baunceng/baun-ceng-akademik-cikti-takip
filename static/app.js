@@ -12,7 +12,10 @@ const KIND_PL = {"":"Tümü", makale:"Makaleler", bildiri:"Bildiriler", kitap:"K
 const AYK = ["Oca","Şub","Mar","Nis","May","Haz","Tem","Ağu","Eyl","Eki","Kas","Ara"];
 const PRESET = {"5y":[NOW_Y-4,1,NOW_Y,12], buyil:[NOW_Y,1,NOW_Y,12], gecenyil:[NOW_Y-1,1,NOW_Y-1,12], hepsi:["",1,"",12]};
 
-const S = {meta:null, hocalar:[], rows:[], kind:"", hoca:new Set(), eksik:false, sel:null, edit:null};
+const S = {meta:null, hocalar:[], rows:[], kind:"", hoca:new Set(), eksik:false, indeks:false, sel:null, edit:null};
+// ORCID kaydının indeksi ISSN'den önerildi ve henüz onaylanmadı/düzeltilmedi mi? (schema.indeks_onerisi_mi ile aynı)
+const oneri = r => !!(r.tur_oneri && r.tur && r.indeks_onay !== r.tur && !(r.duzenlendi || []).includes("tur"));
+const indeksKontrol = r => r.kind === "makale" && !r.gizli && (oneri(r) || !r.tur);
 
 /* ---------------------------------------------------------------- salt okunur site (GitHub Pages) */
 const RO = !!window.SITE_DATA_URL;   // docs/index.html bu değişkeni tanımlar
@@ -73,10 +76,10 @@ async function excelStatic(extra) {   // excel_export.uret'in tarayıcıdaki kar
   const wb = new ExcelJS.Workbook();
   const head = {type: "pattern", pattern: "solid", fgColor: {argb: "FFDDEBF7"}};
   const thin = {style: "thin"}, border = {top: thin, left: thin, bottom: thin, right: thin};
-  const aciklama = `Dönem: ${rangeText()} · Oluşturma: ${new Date().toLocaleString("tr-TR")} · Veri: ${fmt(DATA.olusturma)} · Kaynak: YÖK Akademik (akademik.yok.gov.tr)`;
+  const aciklama = `Dönem: ${rangeText()} · Oluşturma: ${new Date().toLocaleString("tr-TR")} · Veri: ${fmt(DATA.olusturma)} · Kaynak: YÖK Akademik (akademik.yok.gov.tr); YÖKSİS'te olmayanlar ORCID/Crossref`;
   const title = (ws, t) => { ws.getCell("A1").value = `BALIKESİR ÜNİVERSİTESİ – BİLGİSAYAR MÜHENDİSLİĞİ · ${t}`; ws.getCell("A1").font = {bold: true, size: 13};
     ws.getCell("A2").value = aciklama; ws.getCell("A2").font = {italic: true, color: {argb: "FF555555"}}; };
-  const val = (r, a) => a === "_hoca" ? r.hocalar.join(", ") : a === "ay" ? (S.meta.aylar[r.ay - 1] || "") : (r[a] ?? "");
+  const val = (r, a) => a === "_hoca" ? r.hocalar.join(", ") : a === "ay" ? (S.meta.aylar[r.ay - 1] || "") : a === "tur" && oneri(r) ? `${r.tur} (öneri)` : (r[a] ?? "");
   const say = {};
   const ozet = wb.addWorksheet("Özet");
   for (const sh of DATA.excel) {
@@ -189,6 +192,7 @@ function pass(r, skip = "") {
   if (skip !== "hoca" && S.hoca.size && !S.hoca.has(r.hoca_id)) return false;
   if (skip !== "alt" && $("#altTur").value && altKey(r) !== $("#altTur").value) return false;
   if (skip !== "eksik" && S.eksik && r.ay) return false;
+  if (skip !== "indeks" && S.indeks && !indeksKontrol(r)) return false;
   return true;
 }
 const visible = () => S.rows.filter(r => pass(r));
@@ -236,10 +240,18 @@ function render() {
   be.hidden = !eksik && !S.eksik;
   be.title = "Ay bilgisi girilmemiş kayıtları listeler. Ayı tarih sütunundan seçebilirsiniz.";
 
+  // indeksi kontrol edilecek (ORCID önerileri + indeksi boş makaleler)
+  const ik = S.rows.filter(r => pass(r, "indeks") && indeksKontrol(r)).length;
+  const bi = $("#btnIndeks");
+  bi.textContent = S.indeks ? `İndeksi kontrol edilecekler (${ik}) — tümünü göster` : `İndeksi kontrol edilecek ${ik} makale`;
+  bi.setAttribute("aria-pressed", S.indeks);
+  bi.hidden = RO || (!ik && !S.indeks);
+  bi.title = "İndeksi otomatik önerilmiş (onay bekleyen) ya da hiç girilmemiş makaleler";
+
   // sıfırla
   const [by, ba, ey, ea] = range();
   const def = String(by) === String(NOW_Y - 4) && ba === 1 && String(ey) === String(NOW_Y) && ea === 12;
-  $("#btnTemizle").hidden = def && !S.kind && !S.hoca.size && !$("#kapsam").value && !$("#altTur").value && !$("#ara").value && !$("#gizliler").checked && !S.eksik;
+  $("#btnTemizle").hidden = def && !S.kind && !S.hoca.size && !$("#kapsam").value && !$("#altTur").value && !$("#ara").value && !$("#gizliler").checked && !S.eksik && !S.indeks;
 
   // tablo
   const rows = visible();
@@ -251,7 +263,7 @@ function render() {
     empty.hidden = false;
     empty.innerHTML = S.rows.length || $("#ara").value
       ? `<b>Bu seçimle eşleşen kayıt yok.</b>Dönemi genişletin ya da filtreleri sıfırlayın.`
-      : `<b>Henüz kayıt yok.</b>Soldaki “YÖKSİS'ten güncelle” ile verileri çekin.`;
+      : `<b>Henüz kayıt yok.</b>Üstteki “Verileri güncelle” ile verileri çekin.`;
     return;
   }
   empty.hidden = true;
@@ -287,10 +299,11 @@ function badgeClass(v) {
 }
 function idxHtml(r) {
   const parts = {
-    makale: [r.tur, r.quartile, r.kapsam && !/Diğer/.test(r.tur || "") ? r.kapsam : ""],
+    makale: [oneri(r) ? "" : r.tur, r.quartile, r.kapsam && !/Diğer/.test(r.tur || "") ? r.kapsam : ""],
     bildiri: [r.kategori, r.tur], kitap: [r.tur, r.kapsam], proje: [r.rol, r.durum], patent: [r.tur, r.durum],
   }[r.kind] || [];
-  return parts.filter(Boolean).map(v => `<span class="bdg ${badgeClass(v)}">${esc(v)}</span>`).join("");
+  const on = r.kind === "makale" && oneri(r) ? `<span class="bdg oneri" title="Otomatik öneri, onaylanmadı. ${esc(r.tur_kaynagi)}">${esc(r.tur)} · öneri</span>` : "";
+  return on + parts.filter(Boolean).map(v => `<span class="bdg ${badgeClass(v)}">${esc(v)}</span>`).join("");
 }
 function rowHtml(r) {
   const mon = RO ? `<span class="mon-w ${r.ay ? "" : "is-blank"}">${r.ay ? AYK[r.ay - 1] : ""}</span>` : `<label class="mon-w ${r.ay ? "" : "is-blank"}" title="Ayı değiştir">${r.ay ? AYK[r.ay - 1] : "ay ekle"}` +
@@ -298,7 +311,9 @@ function rowHtml(r) {
     AYK.map((a, i) => `<option value="${i+1}" ${r.ay == i+1 ? "selected" : ""}>${S.meta.aylar[i]}</option>`).join("") + `</select></label>`;
   const f = [];
   if (r.manuel) f.push("elle eklendi");
-  if (r.duzenlendi?.length) f.push(`<span class="w" title="${esc(r.duzenlendi.join(", "))}">düzenlendi</span>`);
+  if (r.kaynak_ad === "ORCID") f.push(`<span class="src" title="YÖKSİS'te bulunmadığı için ORCID'den eklendi">ORCID</span>`);
+  const dz = (r.duzenlendi || []).filter(k => k !== "indeks_onay");
+  if (dz.length) f.push(`<span class="w" title="${esc(dz.join(", "))}">düzenlendi</span>`);
   if (r.yoksiste_yok) f.push(`<span class="x" title="Son güncellemede YÖKSİS'te bulunamadı">YÖKSİS'te artık yok</span>`);
   if (r.gizli) f.push("gizli");
   const v = venue(r);
@@ -315,7 +330,7 @@ function rowHtml(r) {
 function fieldHtml(f, r) {
   const val = r[f.ad] ?? "", id = "f_" + f.ad;
   const was = (r.duzenlendi || []).includes(f.ad)
-    ? `<span class="was" title="YÖKSİS'teki değer: ${esc(r.kaynak?.[f.ad] ?? "(boş)")}">düzenlendi</span>` : "";
+    ? `<span class="was" title="Kaynaktaki değer: ${esc(r.kaynak?.[f.ad] ?? "(boş)")}">düzenlendi</span>` : "";
   let inp;
   if (f.tip === "long") inp = `<textarea id="${id}" rows="${f.ad === "baslik" ? 3 : 2}" class="${f.ad === "baslik" ? "title" : ""}">${esc(val)}</textarea>`;
   else if (f.tip === "month") inp = `<select id="${id}"><option value="">—</option>${S.meta.aylar.map((a, i) => `<option value="${i+1}" ${val == i+1 ? "selected" : ""}>${a}</option>`).join("")}</select>`;
@@ -336,6 +351,9 @@ function openInsp(r, yeni = false) {
     h += `<div class="fld half"><div><label for="f__kind">Tür</label><select id="f__kind" ${yeni ? "" : "disabled"}>${Object.entries(KIND).map(([k, l]) => `<option value="${k}" ${k === r.kind ? "selected" : ""}>${l}</option>`).join("")}</select></div>
       <div><label for="f__hoca">Öğretim üyesi</label><select id="f__hoca">${S.hocalar.map(x => `<option value="${x.yok_id}" ${x.yok_id === r.hoca_id ? "selected" : ""}>${esc(x.ad)} ${esc(x.soyad)}</option>`).join("")}</select></div></div>`;
   }
+  if (!yeni && r.kind === "makale" && oneri(r)) h += `<div class="oneri-kutu"><b>İndeks önerisi: ${esc(r.tur)}</b><small>${esc(r.tur_kaynagi)}</small>` +
+    (RO ? "" : `<button type="button" class="btn ghost sm" id="inspOnay">Doğru, onayla</button> <small style="display:inline">Yanlışsa aşağıda “Tür / İndeks” alanını düzeltin.</small>`) + `</div>`;
+  else if (!yeni && r.kind === "makale" && r.kaynak_ad === "ORCID" && !r.tur) h += `<div class="oneri-kutu"><b>İndeks bulunamadı</b><small>Derginin ISSN'i dergi listelerinde ve bölüm kayıtlarında yok. “Tür / İndeks” alanını elle girin.</small></div>`;
   h += fieldHtml(by("baslik"), r);
   h += `<div class="fld half"><div>${fieldHtml(by("yil"), r).replace(/^<div class="fld">|<\/div>$/g, "")}</div><div>${fieldHtml(by("ay"), r).replace(/^<div class="fld">|<\/div>$/g, "")}</div></div>`;
   h += `<div class="insp-sec">Ayrıntılar</div>` + rest.map(f => fieldHtml(f, r)).join("");
@@ -344,7 +362,7 @@ function openInsp(r, yeni = false) {
   if (RO) $$("#inspBody input, #inspBody textarea, #inspBody select").forEach(el => { el.readOnly = true; el.disabled = el.tagName === "SELECT"; });
   $("#inspKind").textContent = yeni ? "Yeni kayıt" : `${KIND[r.kind]} · ${r.yil ?? ""}`;
   $("#inspSrc").textContent = yeni ? "YÖKSİS'te olmayan bir çıktıyı elle ekleyin" :
-    RO ? hocaAdi(r.hoca_id) : `${hocaAdi(r.hoca_id)} — ${r.manuel ? "elle eklendi" : "YÖKSİS kaydı; düzeltmeleriniz güncellemede korunur"}`;
+    RO ? hocaAdi(r.hoca_id) : `${hocaAdi(r.hoca_id)} — ${r.manuel ? "elle eklendi" : `${r.kaynak_ad === "ORCID" ? "ORCID" : "YÖKSİS"} kaydı; düzeltmeleriniz güncellemede korunur`}`;
   $("#inspReset").hidden = yeni || r.manuel || !(r.duzenlendi || []).length;
   $("#inspHide").hidden = yeni;
   $("#inspHide").textContent = r.manuel ? "Sil" : r.gizli ? "Tekrar göster" : "Gizle";
@@ -429,6 +447,7 @@ function renderHocaTable() {
   $("#hBody").innerHTML = S.hocalar.map(h => `<tr data-id="${h.yok_id}">
     <td><input data-f="ad" value="${esc(h.ad)}" aria-label="Ad"></td><td><input data-f="soyad" value="${esc(h.soyad)}" aria-label="Soyad"></td>
     <td><a href="https://akademik.yok.gov.tr/academician-details?authorGuidId=${h.yok_id}" target="_blank" rel="noopener">${h.yok_id}</a></td>
+    <td><input data-f="orcid" class="orcid-in" value="${esc(h.orcid || "")}" placeholder="0000-0000-0000-0000" aria-label="ORCID"></td>
     <td><input type="checkbox" data-f="aktif" ${h.aktif ? "checked" : ""} aria-label="Aktif"></td>
     <td><small>${esc(h.son_senkron || "—")}</small></td>
     <td><button type="button" class="txt danger" data-del>Kaldır</button></td></tr>`).join("");
@@ -479,6 +498,15 @@ function openSync() {
   $("#sMinYil").value = "0";
   $("#sTurler").innerHTML = Object.entries(KIND).map(([k, l]) => `<label><input type="checkbox" value="${k}" checked> ${l}</label>`).join("");
   $("#sHocalar").innerHTML = S.hocalar.filter(h => h.aktif).map(h => `<label><input type="checkbox" value="${h.yok_id}" checked> ${esc(h.ad)} ${esc(h.soyad)}</label>`).join("");
+  const oc = S.hocalar.filter(h => h.aktif && h.orcid).length;
+  $("#sOrcidBilgi").textContent = `Yalnızca YÖKSİS'te bulunmayan makale, bildiri ve kitaplar eklenir. ORCID'i girili: ${oc} kişi.`;
+  api("/api/dergi-listeleri").then(ls => {
+    const ok = ls.filter(l => l.tur && !l.hata);
+    $("#sListeler").innerHTML = (ok.length
+      ? `Makale indeksleri şu listelerden önerilir: ${ok.map(l => `<b>${esc(l.tur)}</b> (${l.dergi.toLocaleString("tr-TR")} dergi, ${esc(l.tarih)})`).join(", ")}.`
+      : `<b>Dergi listesi yok.</b> ORCID makalelerinin indeksi yalnızca bölümün eski kayıtlarından önerilir. Clarivate ve Scopus listelerini proje klasöründeki <code>dergi_listeleri</code> klasörüne koyun.`)
+      + ls.filter(l => !l.tur || l.hata).map(l => `<br>Okunamayan dosya: ${esc(l.dosya)} — ${esc(l.hata)}`).join("");
+  }).catch(() => {});
   showProg = false; $("#dlgSync").showModal(); pollSync();
 }
 
@@ -496,8 +524,9 @@ function bind() {
   let t; $("#ara").addEventListener("input", () => { clearTimeout(t); t = setTimeout(load, 220); });
   $("#altTur").addEventListener("change", render);
   $("#btnEksik").onclick = () => { S.eksik = !S.eksik; render(); };
+  $("#btnIndeks").onclick = () => { S.indeks = !S.indeks; render(); };
   $("#btnTemizle").onclick = () => {
-    setRange(...PRESET["5y"]); S.kind = ""; S.hoca.clear(); S.eksik = false;
+    setRange(...PRESET["5y"]); S.kind = ""; S.hoca.clear(); S.eksik = false; S.indeks = false;
     $("#kapsam").value = ""; $("#altTur").value = ""; $("#ara").value = ""; $("#gizliler").checked = false; $("#aysizlar").checked = true;
     reload();
   };
@@ -538,8 +567,15 @@ function bind() {
   $("#inspNext").onclick = () => step(1);
   $("#inspReset").onclick = async () => {
     const r = S.edit.r; await api(`/api/kayitlar/${r.id}`, {method: "PATCH", body: {sifirla: true}});
-    toast("YÖKSİS değerleri geri yüklendi"); S.edit = null; await load(); const nr = S.rows.find(x => x.id === r.id); nr ? openInsp(nr) : closeInsp(true);
+    toast("Kaynaktaki değerler geri yüklendi"); S.edit = null; await load(); const nr = S.rows.find(x => x.id === r.id); nr ? openInsp(nr) : closeInsp(true);
   };
+  $("#inspBody").addEventListener("click", async e => {
+    if (e.target.id !== "inspOnay") return;
+    const r = S.edit.r;
+    if (dirty() && !confirm("Kaydedilmemiş değişiklikler var. Önce indeks onaylanırsa bu değişiklikler kaybolur. Devam edilsin mi?")) return;
+    await api(`/api/kayitlar/${r.id}`, {method: "PATCH", body: {data: {indeks_onay: r.tur}}});
+    toast(`İndeks “${r.tur}” olarak onaylandı`); S.edit = null; await load(); const nr = S.rows.find(x => x.id === r.id); nr ? openInsp(nr) : closeInsp(true);
+  });
   $("#inspHide").onclick = async () => {
     const r = S.edit.r;
     if (r.manuel) {
@@ -553,8 +589,9 @@ function bind() {
   $("#hBody").addEventListener("change", async e => {
     const tr = e.target.closest("tr"), f = e.target.dataset.f; if (!f) return;
     const v = f === "aktif" ? (e.target.checked ? 1 : 0) : e.target.value.trim();
-    await api(`/api/hocalar/${tr.dataset.id}`, {method: "PATCH", body: {[f]: v}});
-    await loadHocalar(); render(); toast("Kaydedildi");
+    try { await api(`/api/hocalar/${tr.dataset.id}`, {method: "PATCH", body: {[f]: v}}); }
+    catch (err) { toast(err.message); e.target.focus(); return; }
+    await loadHocalar(); render(); if (f === "orcid") renderHocaTable(); toast("Kaydedildi");
   });
   $("#hBody").addEventListener("click", async e => {
     if (!e.target.closest("[data-del]")) return;
@@ -569,7 +606,7 @@ function bind() {
     const r = JSON.parse(b.dataset.add);
     await api("/api/hocalar", {method: "POST", body: r});
     await loadHocalar(); renderHocaTable(); hocaAra($("#hAra").value.trim()); render();
-    toast(`${r.ad} ${r.soyad} eklendi. Kayıtları için “YÖKSİS'ten güncelle”yi çalıştırın.`);
+    toast(`${r.ad} ${r.soyad} eklendi. Kayıtları için “Verileri güncelle”yi çalıştırın.`);
   });
   $("#hEkle").onclick = async () => {
     const v = $("#hId").value.trim(); if (!v) return $("#hId").focus();
@@ -590,9 +627,10 @@ function bind() {
   };
   $("#sBasla").onclick = async () => {
     const turler = $$("#sTurler input:checked").map(i => i.value), hocalar = $$("#sHocalar input:checked").map(i => i.value);
-    if (!turler.length || !hocalar.length) return toast("En az bir tür ve bir öğretim üyesi seçin");
+    const kaynaklar = [$("#sYoksis").checked && "yoksis", $("#sOrcid").checked && "orcid"].filter(Boolean);
+    if (!turler.length || !hocalar.length || !kaynaklar.length) return toast("En az bir kaynak, bir tür ve bir öğretim üyesi seçin");
     try {
-      await api("/api/senkron", {method: "POST", body: {turler, hocalar, min_yil: +$("#sMinYil").value, detay: $("#sDetay").checked}});
+      await api("/api/senkron", {method: "POST", body: {turler, hocalar, kaynaklar, min_yil: +$("#sMinYil").value, detay: $("#sDetay").checked}});
       showProg = true; wasRunning = true; pollSync();
     } catch (e) { toast(e.message); }
   };

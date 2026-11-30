@@ -1,7 +1,8 @@
-"""Komut satırından / zamanlanmış görevden YÖKSİS güncellemesi.
+"""Komut satırından / zamanlanmış görevden veri güncellemesi (YÖKSİS + ORCID).
 
-  python sync_cli.py            -> bu ay henüz güncelleme yapılmadıysa çalışır (zamanlayıcı bunu çağırır)
-  python sync_cli.py --zorla    -> her durumda çalışır
+  python sync_cli.py            -> bu ay henüz güncellenmemiş kaynaklar için çalışır (zamanlayıcı bunu çağırır)
+  python sync_cli.py --zorla    -> her durumda iki kaynak için de çalışır
+  python sync_cli.py --orcid    -> yalnızca ORCID (her durumda)
 """
 import os
 import sys
@@ -15,14 +16,17 @@ import senkron  # noqa: E402
 def main():
     db.init()
     zorla = "--zorla" in sys.argv
-    if not zorla and not senkron.bu_ay_gerekli():
-        print(f"[{db.now()}] Bu ay zaten güncellendi ({db.ayar_oku('son_tam_senkron')}) "
+    kaynaklar = ["orcid"] if "--orcid" in sys.argv else senkron.KAYNAKLAR if zorla else senkron.gerekli_kaynaklar()
+    if not kaynaklar:
+        print(f"[{db.now()}] Bu ay zaten güncellendi ({senkron.son_guncelleme()}) "
               f"veya otomatik güncelleme kapalı. Çıkılıyor.")
         return 0
-    print(f"[{db.now()}] YÖKSİS güncellemesi başlıyor…")
-    senkron.calistir(kaynak="zamanlayici" if not zorla else "komut")
+    adlar = {"yoksis": "YÖKSİS", "orcid": "ORCID"}
+    print(f"[{db.now()}] Güncelleme başlıyor: {', '.join(adlar[k] for k in kaynaklar)}")
+    senkron.calistir(kaynak="zamanlayici" if len(sys.argv) == 1 else "komut", kaynaklar=kaynaklar)
     hatalar = senkron.JOB["hatalar"]
-    print(f"[{db.now()}] Bitti. {len(hatalar)} hata." + ("".join(f"\n  - {h}" for h in hatalar)))
+    print(f"[{db.now()}] Bitti. {senkron.JOB['ozet']}. {len(hatalar)} hata."
+          + "".join(f"\n  - {h}" for h in hatalar))
     return 1 if hatalar else 0
 
 

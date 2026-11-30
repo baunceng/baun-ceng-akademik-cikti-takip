@@ -8,6 +8,7 @@ import html
 import json
 import re
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 
@@ -29,6 +30,10 @@ class YokError(Exception):
     pass
 
 
+class YokErisimYok(YokError):
+    """YÖK uç noktası isteği reddetti (403); tüm hocalar için aynı sonuç beklenir."""
+
+
 def _get(path, retries=3, **params):
     url = BASE + path + "?" + urllib.parse.urlencode(params)
     last = None
@@ -42,6 +47,15 @@ def _get(path, retries=3, **params):
             return body.get("data")
         except YokError:
             raise
+        except urllib.error.HTTPError as e:
+            if e.code in (401, 403):  # erişim engeli: tekrar denemenin anlamı yok
+                try:
+                    msg = json.loads(e.read().decode("utf-8")).get("errorMessage")
+                except Exception:
+                    msg = None
+                raise YokErisimYok(f"YÖKSİS erişime kapalı (HTTP {e.code}): {msg or e.reason}")
+            last = e
+            time.sleep(1.5 * (i + 1))
         except Exception as e:  # ağ hatası -> tekrar dene
             last = e
             time.sleep(1.5 * (i + 1))

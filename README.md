@@ -26,8 +26,9 @@ Veriler ayda bir kez YÖKSİS'ten otomatik olarak güncellenir: tüm aktif öğr
 
 ## Özellikler
 - **Öğretim üyeleri:** Her öğretim üyesi için ad, soyad ve YÖK ID tutulur (ünvan tutulmaz). Yeni bir üye isimle aranarak ya da profil linki yapıştırılarak eklenebilir. Bir üye pasife alınabilir ya da silinebilir.
-- **YÖKSİS'ten güncelle:** Seçilen öğretim üyeleri ve türler için `akademik.yok.gov.tr` üzerindeki açık JSON API'sinden veri çekilir. Makalelerin indeks bilgisi (SCI-E, ESCI, Scopus, TR Dizin vb.), Q değeri, yazarlar, DOI/link ve atıf metni de bu sırada alınır.
-- **Düzenleme:** Her alan değiştirilebilir. Elle yaptığınız düzeltmeler ayrı bir katmanda saklanır, bu yüzden sonraki güncellemelerde kaybolmaz. "YÖKSİS değerlerine dön" ile özgün veriye dönebilirsiniz. İstemediğiniz kayıtları gizleyebilirsiniz. YÖKSİS'te bulunmayan çıktıları (örneğin TÜBİTAK 2209 danışmanlıkları) elle ekleyebilirsiniz.
+- **Verileri güncelle (YÖKSİS):** Seçilen öğretim üyeleri ve türler için `akademik.yok.gov.tr` üzerindeki açık JSON API'sinden veri çekilir. Makalelerin indeks bilgisi (SCI-E, ESCI, Scopus, TR Dizin vb.), Q değeri, yazarlar, DOI/link ve atıf metni de bu sırada alınır.
+- **ORCID (YÖKSİS'i tamamlar):** "Öğretim üyeleri" penceresinde ORCID numarası girilen kişilerin YÖKSİS'te bulunmayan makale, bildiri ve kitapları ORCID'den eklenir. YÖKSİS'teki bir kayıtla aynı olup olmadığına DOI'ye ya da başlığa bakılarak karar verilir. Dergi, cilt/sayı/sayfa, yazarlar ve ISSN bilgileri Crossref'ten tamamlanır. ORCID'de indeks bilgisi bulunmaz. Bu yüzden makalenin indeksi ISSN'e bakılarak **öneri** olarak doldurulur. Önce bölümün YÖKSİS kayıtlarında aynı dergiye bakılır, sonra `dergi_listeleri/` klasöründeki Clarivate ve Scopus listelerine (bkz. `dergi_listeleri/BENIOKU.txt`). Öneri, "Doğru, onayla" denene ya da düzeltilene kadar arayüzde ve Excel'de "öneri" olarak görünür. Daha sonra aynı yayın YÖKSİS'ten gelirse ORCID kaydı kendiliğinden kaldırılır.
+- **Düzenleme:** Her alan değiştirilebilir. Elle yaptığınız düzeltmeler ayrı bir katmanda saklanır, bu yüzden sonraki güncellemelerde kaybolmaz. "Kaynaktaki değere dön" ile özgün veriye dönebilirsiniz. İstemediğiniz kayıtları gizleyebilirsiniz. YÖKSİS'te bulunmayan çıktıları (örneğin TÜBİTAK 2209 danışmanlıkları) elle ekleyebilirsiniz.
 - **Filtreler:** Ay/yıl aralığı seçilebilir (varsayılan son 5 yıl, Ocak–Aralık). Bunun yanında öğretim üyesi, tür/indeks, kapsam ve metin araması ile filtreleme yapılabilir.
 - **Sıralama:** Kayıtlar yeniden eskiye sıralanır, en eski kayıt en altta yer alır.
 - **Excel:** Özet sayfası (yıllara göre sayımlar ve grafik), Makaleler, Bildiriler, Kitaplar, Projeler, Patentler ve Öğretim Üyeleri sayfalarından oluşur. Aynı yayını giren hocalar isteğe bağlı olarak tek satırda birleştirilir.
@@ -36,7 +37,7 @@ Veriler ayda bir kez YÖKSİS'ten otomatik olarak güncellenir: tüm aktif öğr
 YÖKSİS, ay bilgisini yalnızca **bildirilerde** (etkinlik tarihi) ve **projelerde** (başlangıç tarihi) veriyor. Makale, kitap ve patentlerde yalnızca yıl bulunuyor. Bu kayıtlar ay filtresinde "Ay bilgisi olmayanları dahil et" seçeneğine göre yıl bazında değerlendirilir. Ayı tablodaki tarih sütunundan seçerek elle girebilirsiniz.
 
 ## Dosyalar
-`app.py` (sunucu) · `yok_client.py` (YÖK API istemcisi) · `db.py` (SQLite, `veri.db`) · `schema.py` (alanlar/filtre) · `excel_export.py` · `static/` (arayüz)
+`app.py` (sunucu) · `yok_client.py` (YÖK API istemcisi) · `orcid_client.py` (ORCID + Crossref) · `dergi_index.py` (ISSN → indeks önerisi) · `db.py` (SQLite, `veri.db`) · `schema.py` (alanlar/filtre) · `excel_export.py` · `static/` (arayüz)
 
 ## Web sayfası (salt okunur)
 

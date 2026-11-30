@@ -8,3 +8,6 @@ __pycache__/
 .DS_Store
 .taste-skill/
 .venv/
+# Elle indirilen dergi indeks listeleri (lisanslı olabilir, GitHub'a gönderilmez)
+dergi_listeleri/*
+!dergi_listeleri/BENIOKU.txt

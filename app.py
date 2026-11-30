@@ -11,7 +11,9 @@ from datetime import datetime
 from flask import Flask, jsonify, request, send_file, send_from_directory
 
 import db
+import dergi_index
 import excel_export
+import orcid_client
 import senkron
 import yok_client as yok
 from schema import AYLAR, TURLER, filtrele, meta
@@ -25,7 +27,8 @@ db.init()
 def senkron_baslat():
     b = request.get_json(silent=True) or {}
     ok = senkron.baslat_arkaplan(hoca_ids=b.get("hocalar"), kinds=b.get("turler"),
-                                 min_year=b.get("min_yil"), detay=b.get("detay", True), kaynak="elle")
+                                 min_year=b.get("min_yil"), detay=b.get("detay", True), kaynak="elle",
+                                 kaynaklar=b.get("kaynaklar") or senkron.KAYNAKLAR)
     if not ok:
         return jsonify(hata="Zaten bir senkronizasyon çalışıyor"), 409
     return jsonify(ok=True)
@@ -49,8 +52,8 @@ def _aylik_zamanlayici():
     while True:
         try:
             if senkron.bu_ay_gerekli() and not senkron.JOB["calisiyor"]:
-                print(f"[{db.now()}] Aylık otomatik YÖKSİS güncellemesi başlıyor…")
-                senkron.calistir(kaynak="otomatik")
+                print(f"[{db.now()}] Aylık otomatik güncelleme başlıyor…")
+                senkron.calistir(kaynak="otomatik", kaynaklar=senkron.gerekli_kaynaklar())
         except Exception:
             traceback.print_exc()
         time.sleep(3600)
@@ -88,8 +91,19 @@ def api_hoca_ekle():
 
 @app.patch("/api/hocalar/<yok_id>")
 def api_hoca_guncelle(yok_id):
-    db.hoca_guncelle(yok_id, **(request.get_json(force=True) or {}))
-    return jsonify(ok=True)
+    b = request.get_json(force=True) or {}
+    if "orcid" in b:
+        ham = (b["orcid"] or "").strip()
+        b["orcid"] = orcid_client.orcid_norm(ham) or None
+        if ham and not b["orcid"]:
+            return jsonify(hata="Geçerli bir ORCID değil (ör. 0000-0002-1825-0097)"), 400
+    db.hoca_guncelle(yok_id, **b)
+    return jsonify(ok=True, orcid=b.get("orcid"))
+
+
+@app.get("/api/dergi-listeleri")
+def api_dergi_listeleri():
+    return jsonify(dergi_index.durum())
 
 
 @app.delete("/api/hocalar/<yok_id>")
@@ -167,7 +181,7 @@ def api_excel():
         except (TypeError, ValueError, IndexError):
             return ""
     aralik = f"{ay(args.get('bas_ay') or 1)} {args.get('bas_yil') or '…'} – {ay(args.get('bit_ay') or 12)} {args.get('bit_yil') or '…'}"
-    aciklama = f"Dönem: {aralik} · Oluşturma: {db.now()} · Kaynak: YÖK Akademik (akademik.yok.gov.tr)"
+    aciklama = f"Dönem: {aralik} · Oluşturma: {db.now()} · Kaynak: YÖK Akademik (akademik.yok.gov.tr); YÖKSİS'te olmayanlar ORCID/Crossref"
     buf = excel_export.uret(rows, ha, hocalar, aciklama, birlesik=args.get("birlestir", "1") == "1")
     ad = f"BAUN_CENG_Akademik_Cikti_{datetime.now():%Y%m%d}.xlsx"
     return send_file(buf, as_attachment=True, download_name=ad,

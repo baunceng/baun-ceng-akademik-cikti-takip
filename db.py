@@ -79,6 +79,8 @@ def init():
             deger TEXT
         );
         """)
+        if "orcid" not in [r[1] for r in c.execute("PRAGMA table_info(hocalar)")]:
+            c.execute("ALTER TABLE hocalar ADD COLUMN orcid TEXT")
         if c.execute("SELECT COUNT(*) FROM hocalar").fetchone()[0] == 0:
             c.executemany("INSERT INTO hocalar(ad,soyad,yok_id) VALUES(?,?,?)", VARSAYILAN_HOCALAR)
 
@@ -123,7 +125,7 @@ def hoca_ekle(ad, soyad, yok_id):
 
 
 def hoca_guncelle(yok_id, **f):
-    allowed = {k: v for k, v in f.items() if k in ("ad", "soyad", "aktif")}
+    allowed = {k: v for k, v in f.items() if k in ("ad", "soyad", "aktif", "orcid")}
     if not allowed:
         return
     with _lock, conn() as c:
@@ -188,6 +190,27 @@ def senkron_yaz(hoca_id, kinds, items, min_year):
             y = json.loads(r["data"]).get("yil")
             if not min_year or (y and y >= min_year):
                 c.execute("UPDATE kayitlar SET yoksiste_yok=1 WHERE id=?", (r["id"],))
+
+
+def orcid_yaz(hoca_id, items):
+    """ORCID'den gelen (YÖKSİS'te olmayan) kayıtları yazar. Düzeltmeler ve gizleme korunur."""
+    t = now()
+    with _lock, conn() as c:
+        for it in items:
+            c.execute("""
+              INSERT INTO kayitlar(source_id,hoca_id,kind,data,eklenme,guncelleme)
+              VALUES(?,?,?,?,?,?)
+              ON CONFLICT(source_id,hoca_id) DO UPDATE SET
+                 kind=excluded.kind, data=excluded.data, guncelleme=excluded.guncelleme
+            """, (it["source_id"], hoca_id, it["kind"], json.dumps(it["data"], ensure_ascii=False), t, t))
+
+
+def kayitlari_kaldir(ids):
+    """Artık YÖKSİS'te de bulunan ORCID kayıtları: düzeltme yapılmadıysa silinir, yapıldıysa gizlenir."""
+    with _lock, conn() as c:
+        for id_ in ids:
+            c.execute("DELETE FROM kayitlar WHERE id=? AND overrides='{}'", (id_,))
+            c.execute("UPDATE kayitlar SET gizli=1 WHERE id=?", (id_,))
 
 
 def kayit_guncelle(id_, alanlar):
