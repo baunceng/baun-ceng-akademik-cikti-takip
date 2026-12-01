@@ -15,6 +15,10 @@ const PRESET = {"5y":[NOW_Y-4,1,NOW_Y,12], buyil:[NOW_Y,1,NOW_Y,12], gecenyil:[N
 const S = {meta:null, hocalar:[], rows:[], kind:"", hoca:new Set(), eksik:false, indeks:false, sel:null, edit:null};
 // ORCID kaydının indeksi ISSN'den önerildi ve henüz onaylanmadı/düzeltilmedi mi? (schema.indeks_onerisi_mi ile aynı)
 const oneri = r => !!(r.tur_oneri && r.tur && r.indeks_onay !== r.tur && !(r.duzenlendi || []).includes("tur"));
+// schema.kaynak_adi / schema.indeks_durumu ile aynı (Excel sütunları)
+const kaynakAdi = r => r.manuel ? "Elle" : r.kaynak_ad === "ORCID" ? "ORCID" : "YÖKSİS";
+const indeksDurumu = r => r.kind !== "makale" ? "" : r.manuel ? "Elle girildi" : r.kaynak_ad !== "ORCID" ? "YÖKSİS kaydı"
+  : !r.tur ? "Girilmedi" : oneri(r) ? "Doğrulanacak (öneri)" : "Doğrulandı";
 const indeksKontrol = r => r.kind === "makale" && !r.gizli && (oneri(r) || !r.tur);
 
 /* ---------------------------------------------------------------- salt okunur site (GitHub Pages) */
@@ -79,7 +83,7 @@ async function excelStatic(extra) {   // excel_export.uret'in tarayıcıdaki kar
   const aciklama = `Dönem: ${rangeText()} · Oluşturma: ${new Date().toLocaleString("tr-TR")} · Veri: ${fmt(DATA.olusturma)} · Kaynak: YÖK Akademik (akademik.yok.gov.tr); YÖKSİS'te olmayanlar ORCID/Crossref`;
   const title = (ws, t) => { ws.getCell("A1").value = `BALIKESİR ÜNİVERSİTESİ – BİLGİSAYAR MÜHENDİSLİĞİ · ${t}`; ws.getCell("A1").font = {bold: true, size: 13};
     ws.getCell("A2").value = aciklama; ws.getCell("A2").font = {italic: true, color: {argb: "FF555555"}}; };
-  const val = (r, a) => a === "_hoca" ? r.hocalar.join(", ") : a === "ay" ? (S.meta.aylar[r.ay - 1] || "") : a === "tur" && oneri(r) ? `${r.tur} (öneri)` : (r[a] ?? "");
+  const val = (r, a) => a === "_hoca" ? r.hocalar.join(", ") : a === "ay" ? (S.meta.aylar[r.ay - 1] || "") : a === "_kaynak" ? kaynakAdi(r) : a === "_indeks" ? indeksDurumu(r) : (r[a] ?? "");
   const say = {};
   const ozet = wb.addWorksheet("Özet");
   for (const sh of DATA.excel) {
