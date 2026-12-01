@@ -7,7 +7,7 @@ from openpyxl.chart import BarChart, Reference
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
-from schema import AYLAR, birlestir, indeks_onerisi_mi
+from schema import AYLAR, birlestir, indeks_durumu, kaynak_adi
 
 HEAD_FILL = PatternFill("solid", fgColor="DDEBF7")
 TITLE_FONT = Font(bold=True, size=13)
@@ -20,19 +20,19 @@ WRAP = Alignment(wrap_text=True, vertical="top")
 SAYFALAR = [
     ("Makaleler", "makale", [
         ("Başlık", "baslik", 50), ("Yıl", "yil", 7), ("Ay", "ay", 9), ("Öğretim Üyesi", "_hoca", 24),
-        ("Tür", "tur", 14), ("Dergi", "dergi", 32), ("Kapsam", "kapsam", 13), ("Q (JIF)", "quartile", 8),
+        ("Tür", "tur", 14), ("İndeks Durumu", "_indeks", 22), ("Dergi", "dergi", 32), ("Kapsam", "kapsam", 13), ("Q (JIF)", "quartile", 8),
         ("Yazarlar", "yazarlar", 34), ("Cilt", "cilt", 6), ("Sayı", "sayi", 6), ("Sayfa", "sayfa", 9),
-        ("Plain Citation", "atif", 60), ("DOI/URL", "link", 38)]),
+        ("Plain Citation", "atif", 60), ("DOI/URL", "link", 38), ("Kaynak", "_kaynak", 10)]),
     ("Bildiriler", "bildiri", [
         ("Başlık", "baslik", 50), ("Yıl", "yil", 7), ("Ay", "ay", 9), ("Öğretim Üyesi", "_hoca", 24),
         ("Tür", "tur", 13), ("Kategori", "kategori", 16), ("Etkinlik", "etkinlik", 40), ("Şehir", "sehir", 12),
         ("Ülke", "ulke", 12), ("Tarih", "tarih", 11), ("Yazarlar", "yazarlar", 34),
-        ("Plain Citation", "atif", 60), ("Link", "link", 38)]),
+        ("Plain Citation", "atif", 60), ("Link", "link", 38), ("Kaynak", "_kaynak", 10)]),
     ("Kitaplar", "kitap", [
         ("Başlık", "baslik", 46), ("Yıl", "yil", 7), ("Ay", "ay", 9), ("Öğretim Üyesi", "_hoca", 24),
         ("Tür", "tur", 14), ("Kitap Adı", "kitap_adi", 40), ("Yayınevi", "yayinevi", 24), ("Editör", "editor", 20),
         ("ISBN", "isbn", 18), ("Kapsam", "kapsam", 13), ("Yazarlar", "yazarlar", 30),
-        ("Plain Citation", "atif", 60), ("Link", "link", 34)]),
+        ("Plain Citation", "atif", 60), ("Link", "link", 34), ("Kaynak", "_kaynak", 10)]),
     ("Projeler", "proje", [
         ("Proje Adı", "baslik", 50), ("Proje Numarası", "proje_no", 16), ("Proje Türü", "tur", 26),
         ("Öğretim Üyesi", "_hoca", 24), ("Rol", "rol", 12), ("Durum", "durum", 12),
@@ -50,9 +50,11 @@ SAYFALAR = [
 def _val(r, alan):
     if alan == "_hoca":
         return ", ".join(r["hocalar"])
+    if alan == "_kaynak":
+        return kaynak_adi(r)
+    if alan == "_indeks":
+        return indeks_durumu(r)
     v = r.get(alan)
-    if alan == "tur" and indeks_onerisi_mi(r):
-        return f"{v} (öneri)"
     if alan == "ay":
         try:
             return AYLAR[int(v) - 1]

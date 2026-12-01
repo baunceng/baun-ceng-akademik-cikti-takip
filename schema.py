@@ -157,6 +157,24 @@ def indeks_onerisi_mi(r):
                 and "tur" not in (r.get("duzenlendi") or []))
 
 
+def kaynak_adi(r):
+    return "Elle" if r.get("manuel") else "ORCID" if r.get("kaynak_ad") == "ORCID" else "YÖKSİS"
+
+
+def indeks_durumu(r):
+    """Excel'deki 'İndeks Durumu' sütunu. YÖKSİS'teki indeks resmî kayıttır; ORCID'den gelenler
+    öğretim üyesi doğrulayana kadar 'Doğrulanacak' olarak kalır."""
+    if r.get("kind") != "makale":
+        return ""
+    if r.get("manuel"):
+        return "Elle girildi"
+    if r.get("kaynak_ad") != "ORCID":
+        return "YÖKSİS kaydı"
+    if not r.get("tur"):
+        return "Girilmedi"
+    return "Doğrulanacak (öneri)" if indeks_onerisi_mi(r) else "Doğrulandı"
+
+
 def birlestir(kayitlar, hoca_adi):
     """Aynı yayını giren birden fazla hoca varsa tek satırda topla (başlık+yıl+tür)."""
     gruplar, sira = {}, []
