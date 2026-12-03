@@ -21,6 +21,7 @@
   <div class="top-right">
     <button class="btn ghost" id="btnHocalar">Öğretim üyeleri</button>
     <button class="btn ghost" id="btnSync">Verileri güncelle</button>
+    <button class="btn ghost" id="btnDogrula">İndeks doğrulama</button>
     <button class="btn" id="btnExcel">Excel'e aktar</button>
   </div>
 </header>
@@ -165,6 +166,30 @@
         Elle yaptığınız düzeltmeleri hemen yansıtmak için: <button type="button" class="txt" id="sYayinla">Web sayfasını şimdi güncelle</button></p>
     </div>
     <div class="dlg-foot"><button class="btn ghost" value="x">Kapat</button><button type="button" class="btn" id="sBasla">Güncellemeyi başlat</button></div>
+  </form>
+</dialog>
+
+<!-- ============ indeks doğrulama ============ -->
+<dialog id="dlgDogrula" class="wide">
+  <form method="dialog">
+    <div class="dlg-head"><h2>İndeks doğrulama</h2><button class="ico" value="x" aria-label="Kapat">×</button></div>
+    <div class="dlg-body">
+      <ol class="steps">
+        <li><b>Excel'i indirin ve öğretim üyesine gönderin.</b> Dosyada yalnızca o kişinin, ORCID'den gelip indeksi doğrulanmamış ya da hiç girilmemiş makaleleri vardır.</li>
+        <li><b>Öğretim üyesi sarı “Doğru indeks” sütununu doldurur.</b> Öneri doğruysa aynısını seçer; biliyorsa Q değerini de seçer.</li>
+        <li><b>Gelen dosyayı buraya yükleyin.</b> Makaleler “Doğrulandı” olur ve web sayfası güncellenir.</li>
+      </ol>
+      <table class="plain-table">
+        <thead><tr><th>Öğretim üyesi</th><th>Doğrulanacak makale</th><th></th></tr></thead>
+        <tbody id="dBody"></tbody>
+      </table>
+      <div class="upload">
+        <label class="btn" for="dDosya">Doldurulmuş Excel'i yükle</label>
+        <input type="file" id="dDosya" accept=".xlsx" hidden>
+        <small>Birden fazla dosyayı tek tek yükleyebilirsiniz.</small>
+      </div>
+      <div id="dSonuc" class="d-sonuc" hidden></div>
+    </div>
   </form>
 </dialog>
 
