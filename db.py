@@ -213,8 +213,9 @@ def kayitlari_kaldir(ids):
             c.execute("UPDATE kayitlar SET gizli=1 WHERE id=?", (id_,))
 
 
-def kayit_guncelle(id_, alanlar):
-    """alanlar: {alan: deger}. Kaynak değerle aynıysa override kaldırılır."""
+def kayit_guncelle(id_, alanlar, sabit=()):
+    """alanlar: {alan: deger}. Kaynak değerle aynıysa override kaldırılır; `sabit`teki alanlar hariç
+    (ör. öğretim üyesinin doğruladığı indeks, sonraki ORCID güncellemesinde öneri değişse de korunur)."""
     with _lock, conn() as c:
         r = c.execute("SELECT * FROM kayitlar WHERE id=?", (id_,)).fetchone()
         if not r:
@@ -227,7 +228,7 @@ def kayit_guncelle(id_, alanlar):
                       (json.dumps(d, ensure_ascii=False), now(), id_))
         else:
             for k, v in alanlar.items():
-                if d.get(k) == v or (d.get(k) in (None, "") and v in (None, "")):
+                if k not in sabit and (d.get(k) == v or (d.get(k) in (None, "") and v in (None, ""))):
                     o.pop(k, None)
                 else:
                     o[k] = v

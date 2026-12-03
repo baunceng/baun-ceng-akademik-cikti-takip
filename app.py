@@ -6,12 +6,14 @@ import os
 import threading
 import time
 import traceback
+import unicodedata
 from datetime import datetime
 
 from flask import Flask, jsonify, request, send_file, send_from_directory
 
 import db
 import dergi_index
+import dogrulama
 import excel_export
 import orcid_client
 import senkron
@@ -186,6 +188,49 @@ def api_excel():
     ad = f"BAUN_CENG_Akademik_Cikti_{datetime.now():%Y%m%d}.xlsx"
     return send_file(buf, as_attachment=True, download_name=ad,
                      mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+
+
+# ------------------------------------------------------------------ indeks doğrulama (öğretim üyesi Excel'i)
+@app.get("/api/dogrulama")
+def api_dogrulama():
+    return jsonify(dogrulama.ozet())
+
+
+@app.get("/api/dogrulama/excel/<yok_id>")
+def api_dogrulama_excel(yok_id):
+    h = next((x for x in db.hocalar() if x["yok_id"] == yok_id), None)
+    if not h:
+        return jsonify(hata="Öğretim üyesi bulunamadı"), 404
+    buf, _ = dogrulama.excel(h)
+    soyad = "".join(c for c in unicodedata.normalize("NFKD", h["soyad"].replace("İ", "I").replace("ı", "i"))
+                    if c.isascii() and c.isalnum())
+    ad = f"Indeks_Dogrulama_{soyad.upper()}_{datetime.now():%Y%m%d}.xlsx"
+    return send_file(buf, as_attachment=True, download_name=ad,
+                     mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+
+
+def _arkaplanda_yayinla():
+    def is_():
+        try:
+            import yayinla
+            yayinla.yayinla()
+        except Exception:
+            traceback.print_exc()
+    threading.Thread(target=is_, daemon=True).start()
+
+
+@app.post("/api/dogrulama/yukle")
+def api_dogrulama_yukle():
+    f = request.files.get("dosya")
+    if not f:
+        return jsonify(hata="Dosya seçilmedi"), 400
+    try:
+        sonuc = dogrulama.ice_aktar(f.stream)
+    except dogrulama.DogrulamaHatasi as e:
+        return jsonify(hata=str(e)), 400
+    if sonuc["onaylanan"] + sonuc["duzeltilen"] + sonuc["girilen"] + sonuc["q"]:
+        _arkaplanda_yayinla()  # web sayfası da güncellensin
+    return jsonify(sonuc)
 
 
 @app.post("/api/yayinla")

@@ -456,6 +456,14 @@ function renderHocaTable() {
     <td><small>${esc(h.son_senkron || "—")}</small></td>
     <td><button type="button" class="txt danger" data-del>Kaldır</button></td></tr>`).join("");
 }
+async function renderDogrula() {
+  const xs = await api("/api/dogrulama");
+  const toplam = xs.reduce((a, x) => a + x.bekleyen, 0);
+  $("#dBody").innerHTML = xs.map(x => `<tr class="${x.bekleyen ? "" : "bitti"}"><td>${esc(x.ad)} ${esc(x.soyad)}</td>
+    <td>${x.bekleyen || "—"}</td>
+    <td>${x.bekleyen ? `<a class="btn ghost sm" href="/api/dogrulama/excel/${encodeURIComponent(x.yok_id)}" download>Excel'i indir</a>` : "<small>Bekleyen yok</small>"}</td></tr>`).join("") +
+    `<tr><td><b>Toplam</b></td><td><b>${toplam}</b></td><td></td></tr>`;
+}
 let araT;
 async function hocaAra(q) {
   const el = $("#hSonuc");
@@ -586,6 +594,27 @@ function bind() {
       if (!confirm("Bu kayıt kalıcı olarak silinecek. Emin misiniz?")) return;
       await api(`/api/kayitlar/${r.id}`, {method: "DELETE"}); toast("Kayıt silindi"); closeInsp(true); load();
     } else setHidden(r);
+  };
+
+  // indeks doğrulama
+  $("#btnDogrula").onclick = async () => { $("#dSonuc").hidden = true; await renderDogrula(); $("#dlgDogrula").showModal(); };
+  $("#dDosya").onchange = async e => {
+    const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+    const fd = new FormData(); fd.append("dosya", f);
+    const kutu = $("#dSonuc"); kutu.hidden = false; kutu.textContent = "Yükleniyor…";
+    try {
+      const r = await fetch("/api/dogrulama/yukle", {method: "POST", body: fd});
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.hata || r.statusText);
+      const n = d.onaylanan + d.duzeltilen + d.girilen;
+      const li = (baslik, xs, cls = "") => xs.length ? `<div class="${cls}"><b>${baslik}</b><ul>${xs.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>` : "";
+      kutu.innerHTML = `<b>${esc(f.name)}</b>${d.hoca ? ` · ${esc(d.hoca)}` : ""}<br>` +
+        (n || d.q ? `${n} makalenin indeksi doğrulandı (${d.onaylanan} öneri onaylandı, ${d.duzeltilen} düzeltildi, ${d.girilen} yeni girildi)` +
+          `${d.q ? `, ${d.q} makaleye Q değeri girildi` : ""}. Web sayfası arka planda güncelleniyor.` : "Dosyada doldurulmuş satır yok.") +
+        (d.bos ? `<br><small>${d.bos} satır boş bırakılmış; bu makaleler doğrulanacaklar listesinde kalır.</small>` : "") +
+        li("Öğretim üyesinin notları", d.notlar) + li("Atlanan satırlar", d.hatalar, "hata");
+      await renderDogrula(); load();
+    } catch (err) { kutu.innerHTML = `<span class="hata">${esc(err.message)}</span>`; }
   };
 
   // öğretim üyeleri

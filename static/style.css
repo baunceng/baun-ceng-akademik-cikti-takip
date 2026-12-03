@@ -269,7 +269,21 @@ h3{font-size:14px;font-weight:650;margin:22px 0 10px}
 @media print{.top,.side,.toolbar,.subbar,.insp,.kpis{display:none}.app{display:block}.tablewrap{overflow:visible}}
 
 /* ---------- salt okunur web sayfası (GitHub Pages) ---------- */
-body.ro #btnHocalar, body.ro #btnHocalar2, body.ro #btnSync, body.ro #btnYeni,
+body.ro #btnHocalar, body.ro #btnHocalar2, body.ro #btnSync, body.ro #btnDogrula, body.ro #btnYeni,
 body.ro .rw, body.ro .insp-foot { display: none !important; }
 body.ro .mon-w { cursor: default; }
 body.ro .insp-body input, body.ro .insp-body textarea, body.ro .insp-body select { background: transparent; }
+
+/* indeks doğrulama */
+.steps{margin:0 0 16px;padding-left:20px;font-size:13.5px;color:var(--ink-2);display:grid;gap:6px}
+.steps b{color:var(--ink)}
+#dBody td:nth-child(2){font-variant-numeric:tabular-nums}
+#dBody td:last-child{text-align:right;white-space:nowrap}
+#dBody tr.bitti td{color:var(--ink-3)}
+.upload{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:18px 0 0}
+.upload label.btn{cursor:pointer}
+.upload small{color:var(--ink-3)}
+.d-sonuc{margin-top:14px;padding:12px 14px;border:1px solid var(--line);border-radius:8px;background:var(--soft);font-size:13.5px}
+.d-sonuc ul{margin:6px 0 0;padding-left:18px}
+.d-sonuc .hata{color:#b42318}
+a.btn{text-decoration:none}
