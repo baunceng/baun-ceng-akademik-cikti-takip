@@ -16,8 +16,8 @@ const S = {meta:null, hocalar:[], rows:[], kind:"", hoca:new Set(), eksik:false,
 // ORCID kaydının indeksi ISSN'den önerildi ve henüz onaylanmadı/düzeltilmedi mi? (schema.indeks_onerisi_mi ile aynı)
 const oneri = r => !!(r.tur_oneri && r.tur && r.indeks_onay !== r.tur && !(r.duzenlendi || []).includes("tur"));
 // schema.kaynak_adi / schema.indeks_durumu ile aynı (Excel sütunları)
-const kaynakAdi = r => r.manuel ? "Elle" : r.kaynak_ad === "ORCID" ? "ORCID" : "YÖKSİS";
-const indeksDurumu = r => r.kind !== "makale" ? "" : r.manuel ? "Elle girildi" : r.kaynak_ad !== "ORCID" ? "YÖKSİS kaydı"
+const kaynakAdi = r => r.kaynak_ad === "Form" ? "Form" : r.manuel ? "Elle" : r.kaynak_ad === "ORCID" ? "ORCID" : "YÖKSİS";
+const indeksDurumu = r => r.kind !== "makale" ? "" : r.kaynak_ad === "Form" ? (r.tur ? "Öğretim üyesi bildirdi" : "Girilmedi") : r.manuel ? "Elle girildi" : r.kaynak_ad !== "ORCID" ? "YÖKSİS kaydı"
   : !r.tur ? "Girilmedi" : oneri(r) ? "Doğrulanacak (öneri)" : "Doğrulandı";
 const indeksKontrol = r => r.kind === "makale" && !r.gizli && (oneri(r) || !r.tur);
 
@@ -366,7 +366,7 @@ function openInsp(r, yeni = false) {
   if (RO) $$("#inspBody input, #inspBody textarea, #inspBody select").forEach(el => { el.readOnly = true; el.disabled = el.tagName === "SELECT"; });
   $("#inspKind").textContent = yeni ? "Yeni kayıt" : `${KIND[r.kind]} · ${r.yil ?? ""}`;
   $("#inspSrc").textContent = yeni ? "YÖKSİS'te olmayan bir çıktıyı elle ekleyin" :
-    RO ? hocaAdi(r.hoca_id) : `${hocaAdi(r.hoca_id)} — ${r.manuel ? "elle eklendi" : `${r.kaynak_ad === "ORCID" ? "ORCID" : "YÖKSİS"} kaydı; düzeltmeleriniz güncellemede korunur`}`;
+    RO ? hocaAdi(r.hoca_id) : `${hocaAdi(r.hoca_id)} — ${r.kaynak_ad === "Form" ? "öğretim üyesi formla bildirdi" : r.manuel ? "elle eklendi" : `${r.kaynak_ad === "ORCID" ? "ORCID" : "YÖKSİS"} kaydı; düzeltmeleriniz güncellemede korunur`}`;
   $("#inspReset").hidden = yeni || r.manuel || !(r.duzenlendi || []).length;
   $("#inspHide").hidden = yeni;
   $("#inspHide").textContent = r.manuel ? "Sil" : r.gizli ? "Tekrar göster" : "Gizle";
@@ -463,6 +463,40 @@ async function renderDogrula() {
     <td>${x.makale || "—"}</td><td>${x.bildiri || "—"}</td>
     <td>${n ? `<a class="btn ghost sm" href="/api/dogrulama/excel/${encodeURIComponent(x.yok_id)}" download>Excel'i indir</a>` : "<small>Bekleyen yok</small>"}</td></tr>`; }).join("") +
     `<tr><td><b>Toplam</b></td><td><b>${tm}</b></td><td><b>${tb}</b></td><td></td></tr>`;
+}
+/* ---------------------------------------------------------------- form bildirimleri */
+const F_ETIKET = {baslik: "Başlık", yazarlar: "Yazarlar", dergi: "Dergi", yil: "Yıl", ay: "Ay", cilt: "Cilt", sayi: "Sayı",
+  sayfa: "Sayfa", doi: "DOI", issn: "ISSN", tur: "Tür / İndeks", quartile: "Q", etkinlik: "Etkinlik", sehir: "Şehir",
+  ulke: "Ülke", tarih: "Tarih", kategori: "Kategori", link: "Bağlantı", kitap_adi: "Kitap", editor: "Editör",
+  yayinevi: "Yayınevi", isbn: "ISBN", kapsam: "Kapsam", proje_no: "Proje no", rol: "Rol", durum: "Durum",
+  baslangic: "Başlangıç", bitis: "Bitiş", butce: "Bütçe", kurum: "Kurum", ekip: "Ekip", ogrenciler: "Öğrenciler",
+  basvuru_no: "Başvuru no", basvuru_sahibi: "Başvuru sahibi", bulus_sahibi: "Buluş sahipleri",
+  duzeltme_kayit: "Kayıt", duzeltme: "Düzeltme"};
+async function formSayac() {
+  if (RO) return;
+  try { const d = await api("/api/form"); const n = d.bekleyen.length; $("#formSayac").textContent = n; $("#formSayac").hidden = !n; return d; }
+  catch { return null; }
+}
+async function renderForm() {
+  const d = await formSayac(); if (!d) return;
+  $("#fFormUrl").value = d.ayar.form_url; $("#fCsvUrl").value = d.ayar.csv_url;
+  $("#fKurulum").open = !d.ayar.csv_url;
+  $("#fKontrol").disabled = !d.ayar.csv_url;
+  $("#fSon").textContent = d.ayar.csv_url ? `Son kontrol: ${fmt(d.ayar.son_kontrol)}` : "Önce aşağıdaki kurulumu yapın.";
+  $("#fListe").innerHTML = d.bekleyen.length ? d.bekleyen.map(b => {
+    const v = b.veri, duz = b.kind === "duzeltme";
+    const dl = Object.entries(v).filter(([k, x]) => !k.startsWith("_") && k !== "baslik" && x !== "" && x != null)
+      .map(([k, x]) => `<dt>${esc(F_ETIKET[k] || k)}</dt><dd>${esc(Array.isArray(x) ? x.join(", ") : x)}</dd>`).join("");
+    return `<div class="f-kart" data-id="${esc(b.id)}">
+      <h4>${esc(v.baslik || v.duzeltme_kayit || "(başlıksız)")}</h4>
+      <div class="f-ust">${esc(v._islem || "")} · ${esc(v._hoca || "")} · ${fmt((b.zaman || "").replace("T", " "))}</div>
+      ${b.hoca_var || duz ? "" : `<p class="uyari">“${esc(v._hoca || "")}” öğretim üyeleri listesinde yok. Önce ekleyin.</p>`}
+      <dl>${dl}</dl>
+      <div class="f-btn">${duz
+        ? `<button type="button" class="btn sm" data-f="onayla">Düzelttim, kapat</button>`
+        : `<button type="button" class="btn sm" data-f="onayla" ${b.hoca_var ? "" : "disabled"}>Onayla ve ekle</button>`}
+        <button type="button" class="btn ghost sm" data-f="reddet">Reddet</button></div></div>`;
+  }).join("") : `<p class="f-bos">${d.ayar.csv_url ? "Onay bekleyen bildirim yok." : ""}</p>`;
 }
 let araT;
 async function hocaAra(q) {
@@ -619,6 +653,34 @@ function bind() {
     } catch (err) { kutu.innerHTML = `<span class="hata">${esc(err.message)}</span>`; }
   };
 
+  // form bildirimleri
+  $("#btnForm").onclick = async () => { await renderForm(); $("#dlgForm").showModal(); };
+  $("#fKod").onclick = async () => {
+    try { const t = await (await fetch("/api/form/kurulum.gs")).text(); await navigator.clipboard.writeText(t); toast("Kurulum kodu kopyalandı"); }
+    catch (e) { toast("Kopyalanamadı: " + e.message); }
+  };
+  $("#fKaydet").onclick = async () => {
+    try { await api("/api/form/ayar", {method: "POST", body: {form_url: $("#fFormUrl").value, csv_url: $("#fCsvUrl").value}}); toast("Kaydedildi"); await renderForm(); }
+    catch (e) { toast(e.message); }
+  };
+  $("#fKontrol").onclick = async () => {
+    const b = $("#fKontrol"); b.disabled = true; b.textContent = "Kontrol ediliyor…";
+    try { const d = await api("/api/form/kontrol", {method: "POST"}); toast(d.yeni ? `${d.yeni} yeni bildirim` : "Yeni bildirim yok"); }
+    catch (e) { toast(e.message); }
+    b.textContent = "Şimdi kontrol et"; await renderForm();
+  };
+  $("#fListe").addEventListener("click", async e => {
+    const btn = e.target.closest("[data-f]"); if (!btn) return;
+    const id = btn.closest(".f-kart").dataset.id, islem = btn.dataset.f;
+    if (islem === "reddet" && !confirm("Bu bildirim reddedilsin mi? Listeye eklenmez.")) return;
+    btn.disabled = true;
+    try {
+      const d = await api(`/api/form/${encodeURIComponent(id)}/${islem}`, {method: "POST"});
+      toast(d.kayit ? "Kayıt eklendi; web sayfası güncelleniyor" : islem === "reddet" ? "Bildirim reddedildi" : "Kapatıldı");
+      await renderForm(); if (d.kayit) load();
+    } catch (err) { toast(err.message); btn.disabled = false; }
+  });
+
   // öğretim üyeleri
   $("#btnHocalar").onclick = $("#btnHocalar2").onclick = () => { renderHocaTable(); $("#hSonuc").innerHTML = ""; $("#hAra").value = ""; $("#dlgHoca").showModal(); };
   $("#hBody").addEventListener("change", async e => {
@@ -711,7 +773,8 @@ function bind() {
 (async function init() {
   if (RO) document.body.classList.add("ro");
   S.meta = await api("/api/meta");
-  fillSelects(); restore(); await loadHocalar(); bind(); await load(); pollSync();
+  fillSelects(); restore(); await loadHocalar(); bind(); await load(); pollSync(); formSayac();
+  if (RO && DATA.form_url) { $("#btnBildir").href = DATA.form_url; $("#btnBildir").hidden = false; }
   const m = location.hash.match(/kayit=(\d+)/);
   const r = m && S.rows.find(x => x.id === +m[1]);
   if (r) openInsp(r);

@@ -269,7 +269,7 @@ h3{font-size:14px;font-weight:650;margin:22px 0 10px}
 @media print{.top,.side,.toolbar,.subbar,.insp,.kpis{display:none}.app{display:block}.tablewrap{overflow:visible}}
 
 /* ---------- salt okunur web sayfası (GitHub Pages) ---------- */
-body.ro #btnHocalar, body.ro #btnHocalar2, body.ro #btnSync, body.ro #btnDogrula, body.ro #btnYeni,
+body.ro #btnHocalar, body.ro #btnHocalar2, body.ro #btnSync, body.ro #btnDogrula, body.ro #btnForm, body.ro #btnYeni,
 body.ro .rw, body.ro .insp-foot { display: none !important; }
 body.ro .mon-w { cursor: default; }
 body.ro .insp-body input, body.ro .insp-body textarea, body.ro .insp-body select { background: transparent; }
@@ -287,3 +287,22 @@ body.ro .insp-body input, body.ro .insp-body textarea, body.ro .insp-body select
 .d-sonuc ul{margin:6px 0 0;padding-left:18px}
 .d-sonuc .hata{color:#b42318}
 a.btn{text-decoration:none}
+
+/* form bildirimleri */
+.sayac{display:inline-block;min-width:18px;padding:0 5px;margin-left:6px;border-radius:9px;background:#c2410c;color:#fff;font-size:11.5px;line-height:18px;text-align:center}
+.f-liste{display:grid;gap:10px;margin:14px 0}
+.f-kart{border:1px solid var(--line);border-radius:8px;padding:12px 14px;background:var(--soft)}
+.f-kart h4{margin:0 0 2px;font-size:14.5px}
+.f-kart .f-ust{font-size:12.5px;color:var(--ink-2);margin-bottom:8px}
+.f-kart dl{display:grid;grid-template-columns:max-content 1fr;gap:3px 12px;margin:0 0 10px;font-size:13px}
+.f-kart dt{color:var(--ink-3)}
+.f-kart dd{margin:0;overflow-wrap:anywhere}
+.f-kart .f-btn{display:flex;gap:8px;flex-wrap:wrap}
+.f-kart .uyari{color:#b42318;font-size:12.5px;margin:0 0 8px}
+.f-bos{color:var(--ink-3);font-size:13.5px;margin:6px 0}
+.f-kurulum{border-top:1px solid var(--line);padding-top:12px;margin-top:8px}
+.f-kurulum summary{cursor:pointer;font-weight:600;font-size:14px;margin-bottom:10px}
+.f-kurulum .fld{display:block;margin:10px 0}
+.f-kurulum .fld span{display:block;font-size:12.5px;font-weight:600;color:var(--ink-2);margin-bottom:4px}
+.f-kurulum .fld small{font-weight:400;color:var(--ink-3)}
+.f-kurulum input{width:100%;box-sizing:border-box;padding:7px 9px;border:1px solid var(--line-2);border-radius:5px;font:inherit}
