@@ -83,7 +83,7 @@ async function excelStatic(extra) {   // excel_export.uret'in tarayıcıdaki kar
   const aciklama = `Dönem: ${rangeText()} · Oluşturma: ${new Date().toLocaleString("tr-TR")} · Veri: ${fmt(DATA.olusturma)} · Kaynak: YÖK Akademik (akademik.yok.gov.tr); YÖKSİS'te olmayanlar ORCID/Crossref`;
   const title = (ws, t) => { ws.getCell("A1").value = `BALIKESİR ÜNİVERSİTESİ – BİLGİSAYAR MÜHENDİSLİĞİ · ${t}`; ws.getCell("A1").font = {bold: true, size: 13};
     ws.getCell("A2").value = aciklama; ws.getCell("A2").font = {italic: true, color: {argb: "FF555555"}}; };
-  const val = (r, a) => a === "_hoca" ? r.hocalar.join(", ") : a === "ay" ? (S.meta.aylar[r.ay - 1] || "") : a === "_kaynak" ? kaynakAdi(r) : a === "_indeks" ? indeksDurumu(r) : (r[a] ?? "");
+  const val = (r, a) => a === "_hoca" ? r.hocalar.join(", ") : a === "ay" ? (S.meta.aylar[r.ay - 1] || "") : a === "_kaynak" ? kaynakAdi(r) : a === "_apa" ? (r.apa || "") : a === "_indeks" ? indeksDurumu(r) : (r[a] ?? "");
   const say = {};
   const ozet = wb.addWorksheet("Özet");
   for (const sh of DATA.excel) {
