@@ -32,13 +32,13 @@ Veriler ayda bir kez YÖKSİS'ten otomatik olarak güncellenir: tüm aktif öğr
 - **Düzenleme:** Her alan değiştirilebilir. Elle yaptığınız düzeltmeler ayrı bir katmanda saklanır, bu yüzden sonraki güncellemelerde kaybolmaz. "Kaynaktaki değere dön" ile özgün veriye dönebilirsiniz. İstemediğiniz kayıtları gizleyebilirsiniz. YÖKSİS'te bulunmayan çıktıları (örneğin TÜBİTAK 2209 danışmanlıkları) elle ekleyebilirsiniz.
 - **Filtreler:** Ay/yıl aralığı seçilebilir (varsayılan son 5 yıl, Ocak–Aralık). Bunun yanında öğretim üyesi, tür/indeks, kapsam ve metin araması ile filtreleme yapılabilir.
 - **Sıralama:** Kayıtlar yeniden eskiye sıralanır, en eski kayıt en altta yer alır.
-- **Excel:** Özet sayfası (yıllara göre sayımlar ve grafik), Makaleler, Bildiriler, Kitaplar, Projeler, Patentler ve Öğretim Üyeleri sayfalarından oluşur. Aynı yayını giren hocalar isteğe bağlı olarak tek satırda birleştirilir.
+- **Excel:** Özet sayfası (yıllara göre sayımlar ve grafik), Makaleler, Bildiriler, Kitaplar, Projeler, Patentler ve Öğretim Üyeleri sayfalarından oluşur. Aynı yayını giren hocalar isteğe bağlı olarak tek satırda birleştirilir. Her sayfanın en sağında çalışmanın **APA 7 künyesi** bulunur: Türkçe başlıklı çalışmalarda Türkçe APA kuralları ("ve", "ss.", "içinde", "[Sözlü bildiri]"), diğerlerinde İngilizce APA kuralları kullanılır. YÖKSİS adları "SOYAD AD" olarak verdiği için, DOI'si olan çalışmalarda hangi kelimenin soyad olduğu Crossref'ten öğrenilir ve veritabanında saklanır (yeni DOI'ler her güncellemede eklenir). Adlar YÖKSİS'teki yazımıyla, bölüm hocalarının soyadları her zaman doğru Türkçe yazımıyla yazılır. Excel hücresinde italik kullanılamadığından dergi ve kitap adları düz yazılır.
 
 ## Ay bilgisi hakkında
 YÖKSİS, ay bilgisini yalnızca **bildirilerde** (etkinlik tarihi) ve **projelerde** (başlangıç tarihi) veriyor. Makale, kitap ve patentlerde yalnızca yıl bulunuyor. Bu kayıtlar ay filtresinde "Ay bilgisi olmayanları dahil et" seçeneğine göre yıl bazında değerlendirilir. Ayı tablodaki tarih sütunundan seçerek elle girebilirsiniz.
 
 ## Dosyalar
-`app.py` (sunucu) · `yok_client.py` (YÖK API istemcisi) · `orcid_client.py` (ORCID + Crossref) · `dergi_index.py` (ISSN → indeks önerisi) · `dogrulama.py` (öğretim üyesi doğrulama Excel'i) · `db.py` (SQLite, `veri.db`) · `schema.py` (alanlar/filtre) · `excel_export.py` · `static/` (arayüz)
+`app.py` (sunucu) · `yok_client.py` (YÖK API istemcisi) · `orcid_client.py` (ORCID + Crossref) · `dergi_index.py` (ISSN → indeks önerisi) · `dogrulama.py` (öğretim üyesi doğrulama Excel'i) · `kunye.py` (APA 7 künyesi) · `db.py` (SQLite, `veri.db`) · `schema.py` (alanlar/filtre) · `excel_export.py` · `static/` (arayüz)
 
 ## Web sayfası (salt okunur)
 

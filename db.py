@@ -78,11 +78,30 @@ def init():
             anahtar TEXT PRIMARY KEY,
             deger TEXT
         );
+        -- APA künyesi için yazar adlarının soyad/ad ayrımı (Crossref'ten, DOI başına)
+        CREATE TABLE IF NOT EXISTS crossref_yazar(
+            doi TEXT PRIMARY KEY,
+            yazarlar TEXT NOT NULL,      -- JSON: [{"family": .., "given": ..} | {"name": ..}]
+            tarih TEXT
+        );
         """)
         if "orcid" not in [r[1] for r in c.execute("PRAGMA table_info(hocalar)")]:
             c.execute("ALTER TABLE hocalar ADD COLUMN orcid TEXT")
         if c.execute("SELECT COUNT(*) FROM hocalar").fetchone()[0] == 0:
             c.executemany("INSERT INTO hocalar(ad,soyad,yok_id) VALUES(?,?,?)", VARSAYILAN_HOCALAR)
+
+
+def crossref_yazarlar():
+    """{doi: [yazar, ...]} — boş liste: Crossref'te yazar yok (tekrar sorulmaz)."""
+    with conn() as c:
+        return {r["doi"]: json.loads(r["yazarlar"]) for r in c.execute("SELECT doi, yazarlar FROM crossref_yazar")}
+
+
+def crossref_yazar_yaz(doi, yazarlar):
+    with _lock, conn() as c:
+        c.execute("INSERT INTO crossref_yazar(doi,yazarlar,tarih) VALUES(?,?,?) "
+                  "ON CONFLICT(doi) DO UPDATE SET yazarlar=excluded.yazarlar, tarih=excluded.tarih",
+                  (doi, json.dumps(yazarlar, ensure_ascii=False), now()))
 
 
 def now():

@@ -190,6 +190,12 @@ def calistir(hoca_ids=None, kinds=None, min_year=None, detay=True, kaynak="elle"
             parca.append(f"ORCID: {orcid_ok} kişi, YÖKSİS'te olmayan {orcid_eklenen} eser")
         JOB["ozet"] = " · ".join(parca)
         JOB.update(bitis=bitis, mesaj="Tamamlandı · " + JOB["ozet"])
+        # APA künyesi için yeni DOI'lerin yazar adlarını Crossref'ten al (hata güncellemeyi bozmasın)
+        try:
+            import kunye
+            kunye.crossref_doldur(log=log)
+        except Exception as e:
+            log(f"  ! Crossref yazar bilgisi alınamadı: {e}")
         # Web sayfasını (GitHub Pages) güncelle; internet/GitHub sorunu güncellemeyi bozmasın
         try:
             import yayinla

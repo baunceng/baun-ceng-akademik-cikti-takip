@@ -15,6 +15,7 @@ import sys
 
 import db
 import excel_export
+import kunye
 import senkron
 from schema import meta
 
@@ -29,7 +30,8 @@ def uret():
     os.makedirs(DOCS, exist_ok=True)
     hocalar = db.hocalar(sadece_aktif=True)
     aktif = {h["yok_id"] for h in hocalar}
-    kayitlar = [{k: v for k, v in r.items() if k not in GIZLE}
+    cache = db.crossref_yazarlar()
+    kayitlar = [{**{k: v for k, v in r.items() if k not in GIZLE}, "apa": kunye.apa(r, cache)}
                 for r in db.kayitlar() if not r["gizli"] and r["hoca_id"] in aktif]
     veri = {
         "olusturma": senkron.son_guncelleme() or db.now(),

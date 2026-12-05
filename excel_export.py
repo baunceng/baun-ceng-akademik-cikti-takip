@@ -7,6 +7,8 @@ from openpyxl.chart import BarChart, Reference
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
+import db
+import kunye
 from schema import AYLAR, birlestir, indeks_durumu, kaynak_adi
 
 HEAD_FILL = PatternFill("solid", fgColor="DDEBF7")
@@ -22,32 +24,34 @@ SAYFALAR = [
         ("Başlık", "baslik", 50), ("Yıl", "yil", 7), ("Ay", "ay", 9), ("Öğretim Üyesi", "_hoca", 24),
         ("Tür", "tur", 14), ("İndeks Durumu", "_indeks", 22), ("Dergi", "dergi", 32), ("Kapsam", "kapsam", 13), ("Q (JIF)", "quartile", 8),
         ("Yazarlar", "yazarlar", 34), ("Cilt", "cilt", 6), ("Sayı", "sayi", 6), ("Sayfa", "sayfa", 9),
-        ("Plain Citation", "atif", 60), ("DOI/URL", "link", 38), ("Kaynak", "_kaynak", 10)]),
+        ("Plain Citation", "atif", 60), ("DOI/URL", "link", 38), ("Kaynak", "_kaynak", 10), ("Künye (APA 7)", "_apa", 80)]),
     ("Bildiriler", "bildiri", [
         ("Başlık", "baslik", 50), ("Yıl", "yil", 7), ("Ay", "ay", 9), ("Öğretim Üyesi", "_hoca", 24),
         ("Tür", "tur", 13), ("Kategori", "kategori", 16), ("Etkinlik", "etkinlik", 40), ("Şehir", "sehir", 12),
         ("Ülke", "ulke", 12), ("Tarih", "tarih", 11), ("Yazarlar", "yazarlar", 34),
-        ("Plain Citation", "atif", 60), ("Link", "link", 38), ("Kaynak", "_kaynak", 10)]),
+        ("Plain Citation", "atif", 60), ("Link", "link", 38), ("Kaynak", "_kaynak", 10), ("Künye (APA 7)", "_apa", 80)]),
     ("Kitaplar", "kitap", [
         ("Başlık", "baslik", 46), ("Yıl", "yil", 7), ("Ay", "ay", 9), ("Öğretim Üyesi", "_hoca", 24),
         ("Tür", "tur", 14), ("Kitap Adı", "kitap_adi", 40), ("Yayınevi", "yayinevi", 24), ("Editör", "editor", 20),
         ("ISBN", "isbn", 18), ("Kapsam", "kapsam", 13), ("Yazarlar", "yazarlar", 30),
-        ("Plain Citation", "atif", 60), ("Link", "link", 34), ("Kaynak", "_kaynak", 10)]),
+        ("Plain Citation", "atif", 60), ("Link", "link", 34), ("Kaynak", "_kaynak", 10), ("Künye (APA 7)", "_apa", 80)]),
     ("Projeler", "proje", [
         ("Proje Adı", "baslik", 50), ("Proje Numarası", "proje_no", 16), ("Proje Türü", "tur", 26),
         ("Öğretim Üyesi", "_hoca", 24), ("Rol", "rol", 12), ("Durum", "durum", 12),
         ("Başlangıç", "baslangic", 11), ("Bitiş", "bitis", 11), ("Başlangıç Yılı", "yil", 9),
         ("Bitiş Yılı", "bitis_yili", 9), ("Bütçe", "butce", 13), ("Yürütücü Kurum", "kurum", 24),
-        ("Çalışan Öğrenciler", "ogrenciler", 30), ("Proje Ekibi", "ekip", 50)]),
+        ("Çalışan Öğrenciler", "ogrenciler", 30), ("Proje Ekibi", "ekip", 50), ("Künye (APA 7)", "_apa", 80)]),
     ("Patentler", "patent", [
         ("Patent Adı", "baslik", 50), ("Yıl", "yil", 7), ("Ay", "ay", 9), ("Sahip", "_hoca", 24),
         ("Tür", "tur", 12), ("Durum", "durum", 12), ("Başvuru No", "basvuru_no", 16),
         ("Başvuru Sahibi", "basvuru_sahibi", 28), ("Buluş Sahipleri", "bulus_sahibi", 36),
-        ("Kategori", "kategori", 28), ("Link", "link", 30)]),
+        ("Kategori", "kategori", 28), ("Link", "link", 30), ("Künye (APA 7)", "_apa", 80)]),
 ]
 
 
-def _val(r, alan):
+def _val(r, alan, cache=None):
+    if alan == "_apa":
+        return kunye.apa(r, cache)
     if alan == "_hoca":
         return ", ".join(r["hocalar"])
     if alan == "_kaynak":
@@ -84,6 +88,7 @@ def uret(kayitlar, hoca_adi, hocalar, filtre_aciklama, birlesik=True):
     satirlar = birlestir(kayitlar, hoca_adi) if birlesik else \
         [{**r, "hocalar": [hoca_adi.get(r["hoca_id"], r["hoca_id"])]} for r in kayitlar]
 
+    cache = db.crossref_yazarlar()
     sayim = Counter()
     for ad, kind, cols in SAYFALAR:
         ws = wb.create_sheet(ad)
@@ -98,7 +103,7 @@ def uret(kayitlar, hoca_adi, hocalar, filtre_aciklama, birlesik=True):
             rown = 4 + n
             ws.cell(row=rown, column=1, value=n).border = BORDER
             for i, (_, alan, _) in enumerate(cols, start=2):
-                v = _val(r, alan)
+                v = _val(r, alan, cache)
                 c = ws.cell(row=rown, column=i, value=v)
                 c.alignment, c.border = WRAP, BORDER
                 if alan == "link" and isinstance(v, str) and v.startswith("http"):
