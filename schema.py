@@ -158,6 +158,8 @@ def indeks_onerisi_mi(r):
 
 
 def kaynak_adi(r):
+    if r.get("kaynak_ad") == "Form":
+        return "Form"
     return "Elle" if r.get("manuel") else "ORCID" if r.get("kaynak_ad") == "ORCID" else "YÖKSİS"
 
 
@@ -166,6 +168,8 @@ def indeks_durumu(r):
     öğretim üyesi doğrulayana kadar 'Doğrulanacak' olarak kalır."""
     if r.get("kind") != "makale":
         return ""
+    if r.get("kaynak_ad") == "Form":
+        return "Öğretim üyesi bildirdi" if r.get("tur") else "Girilmedi"
     if r.get("manuel"):
         return "Elle girildi"
     if r.get("kaynak_ad") != "ORCID":

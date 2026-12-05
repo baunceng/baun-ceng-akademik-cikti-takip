@@ -15,6 +15,7 @@ import db
 import dergi_index
 import dogrulama
 import excel_export
+import form
 import orcid_client
 import senkron
 import yok_client as yok
@@ -231,6 +232,54 @@ def api_dogrulama_yukle():
     if any(sonuc[k] for k in ("onaylanan", "duzeltilen", "girilen", "q", "bildiri", "bildiri_yarim")):
         _arkaplanda_yayinla()  # web sayfası da güncellensin
     return jsonify(sonuc)
+
+
+# ------------------------------------------------------------------ Google Form bildirimleri
+@app.get("/api/form")
+def api_form():
+    return jsonify(ayar=form.ayarlar(), bekleyen=form.bekleyenler())
+
+
+@app.post("/api/form/ayar")
+def api_form_ayar():
+    b = request.get_json(force=True)
+    try:
+        form.ayar_kaydet(b.get("form_url"), b.get("csv_url"))
+    except form.FormHatasi as e:
+        return jsonify(hata=str(e)), 400
+    if "form_url" in b:
+        _arkaplanda_yayinla()  # sitedeki "Yayın bildir" düğmesi güncellensin
+    return jsonify(form.ayarlar())
+
+
+@app.post("/api/form/kontrol")
+def api_form_kontrol():
+    try:
+        return jsonify(yeni=form.cek())
+    except form.FormHatasi as e:
+        return jsonify(hata=str(e)), 502
+
+
+@app.post("/api/form/<fid>/<islem>")
+def api_form_islem(fid, islem):
+    try:
+        if islem == "onayla":
+            r = form.onayla(fid)
+        elif islem == "reddet":
+            form.reddet(fid)
+            r = None
+        else:
+            return jsonify(hata="Geçersiz işlem"), 400
+    except form.FormHatasi as e:
+        return jsonify(hata=str(e)), 400
+    if r:
+        _arkaplanda_yayinla()
+    return jsonify(kayit=r)
+
+
+@app.get("/api/form/kurulum.gs")
+def api_form_kurulum():
+    return app.response_class(form.kurulum_kodu(), mimetype="text/plain; charset=utf-8")
 
 
 @app.post("/api/yayinla")

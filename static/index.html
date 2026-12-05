@@ -22,6 +22,8 @@
     <button class="btn ghost" id="btnHocalar">Öğretim üyeleri</button>
     <button class="btn ghost" id="btnSync">Verileri güncelle</button>
     <button class="btn ghost" id="btnDogrula">İndeks doğrulama</button>
+    <button class="btn ghost" id="btnForm">Form bildirimleri<span class="sayac" id="formSayac" hidden></span></button>
+    <a class="btn ghost" id="btnBildir" target="_blank" rel="noopener" hidden>Yayın bildir</a>
     <button class="btn" id="btnExcel">Excel'e aktar</button>
   </div>
 </header>
@@ -189,6 +191,36 @@
         <small>Birden fazla dosyayı tek tek yükleyebilirsiniz.</small>
       </div>
       <div id="dSonuc" class="d-sonuc" hidden></div>
+    </div>
+  </form>
+</dialog>
+
+<!-- ============ form bildirimleri ============ -->
+<dialog id="dlgForm" class="wide">
+  <form method="dialog">
+    <div class="dlg-head"><h2>Form bildirimleri</h2><button class="ico" value="x" aria-label="Kapat">×</button></div>
+    <div class="dlg-body">
+      <p class="note">Öğretim üyelerinin Google Form'dan gönderdiği yayın, proje ve patentler burada onayınızı bekler. Onayladığınız kayıt listeye eklenir ve web sayfası güncellenir; sonra her alanını düzenleyebilirsiniz. Bildirimler her sabah kendiliğinden alınır.</p>
+      <div class="addrow">
+        <button type="button" class="btn ghost" id="fKontrol">Şimdi kontrol et</button>
+        <small id="fSon"></small>
+      </div>
+      <div id="fListe" class="f-liste"></div>
+      <details id="fKurulum" class="f-kurulum">
+        <summary>Kurulum ve bağlantılar</summary>
+        <ol class="steps">
+          <li><b>Kurulum kodunu kopyalayın</b> <button type="button" class="btn ghost sm" id="fKod">Kurulum kodunu kopyala</button></li>
+          <li><b><a href="https://script.google.com/home/projects/create" target="_blank" rel="noopener">script.google.com</a>'da yeni proje açın</b>, içindekini silip kodu yapıştırın, kaydedin. Bölümün ya da hocanın Google hesabıyla yapın; form ve yanıtlar o hesapta durur.</li>
+          <li><b>“kur” işlevini çalıştırın</b> ve izin verin. Alttaki yürütme günlüğünde form bağlantısı ve yanıt tablosu yazar.</li>
+          <li><b>Yanıt tablosunu açın:</b> Dosya › Paylaş › Web'de yayınla › “Platform” sayfası › “Virgülle ayrılmış değerler (.csv)” › Yayınla. Çıkan bağlantıyı aşağıya yapıştırın.</li>
+        </ol>
+        <label class="fld"><span>Form bağlantısı <small>Sitedeki “Yayın bildir” düğmesi bunu açar</small></span>
+          <input id="fFormUrl" placeholder="https://docs.google.com/forms/d/e/…/viewform"></label>
+        <label class="fld"><span>Yanıt bağlantısı (CSV)</span>
+          <input id="fCsvUrl" placeholder="https://docs.google.com/spreadsheets/d/e/…/pub?gid=…&amp;single=true&amp;output=csv"></label>
+        <button type="button" class="btn" id="fKaydet">Kaydet</button>
+        <p class="note small">Öğretim üyesi eklediğinizde ya da çıkardığınızda kodu yeniden kopyalayıp aynı projeye yapıştırın ve yalnızca “hocalariGuncelle” işlevini çalıştırın.</p>
+      </details>
     </div>
   </form>
 </dialog>

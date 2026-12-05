@@ -78,6 +78,15 @@ def init():
             anahtar TEXT PRIMARY KEY,
             deger TEXT
         );
+        -- Google Form bildirimleri (form.py)
+        CREATE TABLE IF NOT EXISTS form_gelen(
+            id TEXT PRIMARY KEY,         -- Google Form yanıt numarası
+            zaman TEXT,
+            veri TEXT NOT NULL,          -- JSON: {"_hoca", "_islem", alan: değer}
+            durum TEXT NOT NULL DEFAULT 'bekliyor',   -- bekliyor|onaylandi|reddedildi|yapildi
+            kayit_id INTEGER,
+            islem_tarihi TEXT
+        );
         -- APA künyesi için yazar adlarının soyad/ad ayrımı (Crossref'ten, DOI başına)
         CREATE TABLE IF NOT EXISTS crossref_yazar(
             doi TEXT PRIMARY KEY,
@@ -102,6 +111,40 @@ def crossref_yazar_yaz(doi, yazarlar):
         c.execute("INSERT INTO crossref_yazar(doi,yazarlar,tarih) VALUES(?,?,?) "
                   "ON CONFLICT(doi) DO UPDATE SET yazarlar=excluded.yazarlar, tarih=excluded.tarih",
                   (doi, json.dumps(yazarlar, ensure_ascii=False), now()))
+
+
+def _form_row(r):
+    return {"id": r["id"], "zaman": r["zaman"], "veri": json.loads(r["veri"]), "durum": r["durum"],
+            "kayit_id": r["kayit_id"], "islem_tarihi": r["islem_tarihi"]}
+
+
+def form_idler():
+    with conn() as c:
+        return [r["id"] for r in c.execute("SELECT id FROM form_gelen")]
+
+
+def form_ekle(id_, zaman, veri):
+    with _lock, conn() as c:
+        c.execute("INSERT OR IGNORE INTO form_gelen(id,zaman,veri) VALUES(?,?,?)",
+                  (id_, zaman, json.dumps(veri, ensure_ascii=False)))
+
+
+def form_al(id_):
+    with conn() as c:
+        r = c.execute("SELECT * FROM form_gelen WHERE id=?", (id_,)).fetchone()
+    return _form_row(r) if r else None
+
+
+def form_listesi(durum=None):
+    with conn() as c:
+        q = "SELECT * FROM form_gelen" + (" WHERE durum=?" if durum else "") + " ORDER BY zaman"
+        return [_form_row(r) for r in c.execute(q, (durum,) if durum else ())]
+
+
+def form_durum(id_, durum, kayit_id=None):
+    with _lock, conn() as c:
+        c.execute("UPDATE form_gelen SET durum=?, kayit_id=?, islem_tarihi=? WHERE id=?",
+                  (durum, kayit_id, now(), id_))
 
 
 def now():

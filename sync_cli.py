@@ -13,8 +13,28 @@ import db  # noqa: E402
 import senkron  # noqa: E402
 
 
+def form_kontrol():
+    """Google Form bildirimlerini her gün alır; yeni varsa Mac'te bildirim gösterir."""
+    import form
+    try:
+        yeni = form.cek()
+    except form.FormHatasi as e:
+        print(f"[{db.now()}] Form bildirimleri alınamadı: {e}")
+        return
+    if yeni:
+        print(f"[{db.now()}] {yeni} yeni form bildirimi onay bekliyor.")
+        try:
+            import subprocess
+            subprocess.run(["osascript", "-e", f'display notification "{yeni} yeni bildirim onay bekliyor. '
+                            f'Uygulamada “Form bildirimleri”ne bakın." with title "Akademik Çıktı Takibi"'],
+                           check=False, timeout=10)
+        except Exception:
+            pass
+
+
 def main():
     db.init()
+    form_kontrol()
     zorla = "--zorla" in sys.argv
     kaynaklar = ["orcid"] if "--orcid" in sys.argv else senkron.KAYNAKLAR if zorla else senkron.gerekli_kaynaklar()
     if not kaynaklar:

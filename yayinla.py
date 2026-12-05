@@ -40,6 +40,7 @@ def uret():
         "excel": [{"ad": ad, "kind": kind, "cols": [[b, a, w] for b, a, w in cols]}
                   for ad, kind, cols in excel_export.SAYFALAR],
         "kayitlar": kayitlar,
+        "form_url": db.ayar_oku("form_url", ""),
     }
     with open(os.path.join(DOCS, "veri.json"), "w", encoding="utf-8") as f:
         json.dump(veri, f, ensure_ascii=False, separators=(",", ":"))
