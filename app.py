@@ -228,7 +228,7 @@ def api_dogrulama_yukle():
         sonuc = dogrulama.ice_aktar(f.stream)
     except dogrulama.DogrulamaHatasi as e:
         return jsonify(hata=str(e)), 400
-    if sonuc["onaylanan"] + sonuc["duzeltilen"] + sonuc["girilen"] + sonuc["q"]:
+    if any(sonuc[k] for k in ("onaylanan", "duzeltilen", "girilen", "q", "bildiri", "bildiri_yarim")):
         _arkaplanda_yayinla()  # web sayfası da güncellensin
     return jsonify(sonuc)
 

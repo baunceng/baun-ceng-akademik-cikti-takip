@@ -458,11 +458,11 @@ function renderHocaTable() {
 }
 async function renderDogrula() {
   const xs = await api("/api/dogrulama");
-  const toplam = xs.reduce((a, x) => a + x.bekleyen, 0);
-  $("#dBody").innerHTML = xs.map(x => `<tr class="${x.bekleyen ? "" : "bitti"}"><td>${esc(x.ad)} ${esc(x.soyad)}</td>
-    <td>${x.bekleyen || "—"}</td>
-    <td>${x.bekleyen ? `<a class="btn ghost sm" href="/api/dogrulama/excel/${encodeURIComponent(x.yok_id)}" download>Excel'i indir</a>` : "<small>Bekleyen yok</small>"}</td></tr>`).join("") +
-    `<tr><td><b>Toplam</b></td><td><b>${toplam}</b></td><td></td></tr>`;
+  const tm = xs.reduce((a, x) => a + x.makale, 0), tb = xs.reduce((a, x) => a + x.bildiri, 0);
+  $("#dBody").innerHTML = xs.map(x => { const n = x.makale + x.bildiri; return `<tr class="${n ? "" : "bitti"}"><td>${esc(x.ad)} ${esc(x.soyad)}</td>
+    <td>${x.makale || "—"}</td><td>${x.bildiri || "—"}</td>
+    <td>${n ? `<a class="btn ghost sm" href="/api/dogrulama/excel/${encodeURIComponent(x.yok_id)}" download>Excel'i indir</a>` : "<small>Bekleyen yok</small>"}</td></tr>`; }).join("") +
+    `<tr><td><b>Toplam</b></td><td><b>${tm}</b></td><td><b>${tb}</b></td><td></td></tr>`;
 }
 let araT;
 async function hocaAra(q) {
@@ -606,11 +606,13 @@ function bind() {
       const r = await fetch("/api/dogrulama/yukle", {method: "POST", body: fd});
       const d = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(d.hata || r.statusText);
-      const n = d.onaylanan + d.duzeltilen + d.girilen;
+      const n = d.onaylanan + d.duzeltilen + d.girilen, nb = d.bildiri + d.bildiri_yarim;
       const li = (baslik, xs, cls = "") => xs.length ? `<div class="${cls}"><b>${baslik}</b><ul>${xs.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>` : "";
       kutu.innerHTML = `<b>${esc(f.name)}</b>${d.hoca ? ` · ${esc(d.hoca)}` : ""}<br>` +
-        (n || d.q ? `${n} makalenin indeksi doğrulandı (${d.onaylanan} öneri onaylandı, ${d.duzeltilen} düzeltildi, ${d.girilen} yeni girildi)` +
-          `${d.q ? `, ${d.q} makaleye Q değeri girildi` : ""}. Web sayfası arka planda güncelleniyor.` : "Dosyada doldurulmuş satır yok.") +
+        (n || d.q || nb ? [
+          n || d.q ? `${n} makalenin indeksi doğrulandı (${d.onaylanan} öneri onaylandı, ${d.duzeltilen} düzeltildi, ${d.girilen} yeni girildi)${d.q ? `, ${d.q} makaleye Q değeri girildi` : ""}.` : "",
+          nb ? `${nb} bildiri güncellendi${d.bildiri_yarim ? ` (${d.bildiri_yarim} tanesinde bir alan hâlâ boş)` : ""}.` : "",
+          "Web sayfası arka planda güncelleniyor."].filter(Boolean).join("<br>") : "Dosyada doldurulmuş satır yok.") +
         (d.bos ? `<br><small>${d.bos} satır boş bırakılmış; bu makaleler doğrulanacaklar listesinde kalır.</small>` : "") +
         li("Öğretim üyesinin notları", d.notlar) + li("Atlanan satırlar", d.hatalar, "hata");
       await renderDogrula(); load();

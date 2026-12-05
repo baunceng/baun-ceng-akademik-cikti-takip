@@ -175,12 +175,12 @@
     <div class="dlg-head"><h2>İndeks doğrulama</h2><button class="ico" value="x" aria-label="Kapat">×</button></div>
     <div class="dlg-body">
       <ol class="steps">
-        <li><b>Excel'i indirin ve öğretim üyesine gönderin.</b> Dosyada yalnızca o kişinin, ORCID'den gelip indeksi doğrulanmamış ya da hiç girilmemiş makaleleri vardır.</li>
-        <li><b>Öğretim üyesi sarı “Doğru indeks” sütununu doldurur.</b> Öneri doğruysa aynısını seçer; biliyorsa Q değerini de seçer.</li>
-        <li><b>Gelen dosyayı buraya yükleyin.</b> Makaleler “Doğrulandı” olur ve web sayfası güncellenir.</li>
+        <li><b>Excel'i indirin ve öğretim üyesine gönderin.</b> Dosyada yalnızca o kişinin ORCID'den gelen kayıtları vardır: indeksi doğrulanmamış makaleler ve ulusal/uluslararası ya da kategorisi eksik bildiriler.</li>
+        <li><b>Öğretim üyesi sarı hücreleri listeden seçer.</b> Makalelerde doğru indeksi (öneri doğruysa aynısını) ve biliyorsa Q değerini; bildirilerde ulusal/uluslararası ve tam metin/özet bilgisini.</li>
+        <li><b>Gelen dosyayı buraya yükleyin.</b> Kayıtlar güncellenir ve web sayfası yenilenir.</li>
       </ol>
       <table class="plain-table">
-        <thead><tr><th>Öğretim üyesi</th><th>Doğrulanacak makale</th><th></th></tr></thead>
+        <thead><tr><th>Öğretim üyesi</th><th>Makale</th><th>Bildiri</th><th></th></tr></thead>
         <tbody id="dBody"></tbody>
       </table>
       <div class="upload">

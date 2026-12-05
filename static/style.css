@@ -277,7 +277,7 @@ body.ro .insp-body input, body.ro .insp-body textarea, body.ro .insp-body select
 /* indeks doğrulama */
 .steps{margin:0 0 16px;padding-left:20px;font-size:13.5px;color:var(--ink-2);display:grid;gap:6px}
 .steps b{color:var(--ink)}
-#dBody td:nth-child(2){font-variant-numeric:tabular-nums}
+#dBody td:nth-child(2),#dBody td:nth-child(3){font-variant-numeric:tabular-nums}
 #dBody td:last-child{text-align:right;white-space:nowrap}
 #dBody tr.bitti td{color:var(--ink-3)}
 .upload{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:18px 0 0}
